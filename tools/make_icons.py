@@ -53,5 +53,21 @@ os.makedirs(OUT, exist_ok=True)
 i192 = kr_icon('favicon-192.png', BOX); i192.save(os.path.join(OUT, 'favicon-192.png'))
 kr_icon('apple-touch-icon.png', BOX).convert('RGB').save(os.path.join(OUT, 'apple-touch-icon.png'))
 i192.resize((48, 48), Image.LANCZOS).save(os.path.join(OUT, 'favicon.ico'), sizes=[(48, 48)])
+# SNS で共有したときの画像（1200×630）：日本版の ogp.png の左の絵の国旗を太極旗にし、右の茶色の欄に韓国語の名前を書く
+from PIL import ImageFont
+og = Image.open(os.path.join(JP, 'ogp.png')).convert('RGB')
+og.paste(taegukgi(187 * 8, 125 * 8).resize((187, 125), Image.LANCZOS), (62, 452))   # 2026-12-17 に測った白い部分
+d = ImageDraw.Draw(og); BG, CREAM = (66, 36, 21), (236, 219, 191)
+d.rectangle([630, 0, 1200, 630], fill=BG)
+F = lambda size: ImageFont.truetype(os.path.join(ROOT, 'font_src', 'Gaegu-Bold.ttf'), size)
+def center(text, y, font, fill=CREAM):
+    w = d.textlength(text, font=font); d.text((915 - w / 2, y), text, font=font, fill=fill); return w
+center('해외파 일정', 185, F(100))
+f2 = F(58); w = d.textlength('소금풋볼', font=f2)
+d.rounded_rectangle([915 - w / 2 - 22, 330, 915 + w / 2 + 22, 405], radius=14, outline=CREAM, width=4)
+center('소금풋볼', 332, f2)
+center('해외파 한국 선수의 경기 일정과 기록', 452, F(32))
+center('kr.shioya-soft.com', 540, F(30), (190, 165, 135))
+og.save(os.path.join(OUT, 'ogp.png'), optimize=True)
 taegukgi(600, 400).save(os.path.join(ROOT, 'data_raw', 'taegukgi_check.png'))   # 形の確認用（公開しない）
 print('ok')

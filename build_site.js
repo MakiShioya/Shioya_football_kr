@@ -187,6 +187,8 @@ table.list { width:100%; border-collapse:collapse; font-size:0.85rem; background
 table.list th { background:var(--accent); color:#fff; padding:5px 4px; font-weight:600; }
 table.list td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; }
 table.list td.l { text-align:left; }
+.tabs { margin:12px 0 0; font-size:0.95rem; }
+.tabs b { color:var(--accent); }
 .group { margin:6px 0 10px; }
 .group h3 { font-size:0.92rem; margin:10px 0 2px; }
 .group a { display:inline-block; margin:2px 10px 2px 0; }
@@ -208,7 +210,11 @@ function shell({ title, description, canonical, up, body, jsonLd }) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="${canonical}">
 <meta property="og:site_name" content="${esc(C.FULL_NAME)}">
-<meta property="og:locale" content="ko_KR">${C.NAVER_SITE_VERIFICATION ? `
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="${C.SITE}/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">${C.NAVER_SITE_VERIFICATION ? `
 <meta name="naver-site-verification" content="${esc(C.NAVER_SITE_VERIFICATION)}">` : ''}${jsonLd ? `
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -384,6 +390,7 @@ function rankingPage(wk, up, isLatest) {
     const top = list[0] ? playerById.get(list[0].id) : null;
     const body = `
 <div class="crumb"><a href="${up}">홈</a> › ${isLatest ? '활약 순위' : `<a href="${up}ranking/">활약 순위</a> › ${weekLabel(wk)}`}</div>
+${rankTabs(up, 'week')}
 <h1>해외파 활약 순위 TOP${RANK_SIZE} (${weekLabel(wk)})</h1>
 <p class="lead">${weekLabel(wk)}(화~월) 경기에서 활약한 해외파 한국 선수 순위입니다.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
 <table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>골</th><th>도움</th><th>출전</th></tr>${rows}</table>
@@ -395,6 +402,91 @@ ${nav}
     const url = isLatest ? `${C.SITE}/ranking/` : `${C.SITE}/ranking/${wk}/`;
     return shell({ title: `해외파 활약 순위 TOP${RANK_SIZE} (${weekLabel(wk)}) | ${C.FULL_NAME}`,
         description: `${weekLabel(wk)} 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점·골·도움으로 정리했습니다.`, canonical: url, up, body });
+}
+
+// ---------- 月間・シーズンの活躍ランキング（2026-12-17〜） ----------
+// 点数＝評価点のある試合の「評価点 × 大会の係数」の平均。試合数が基準に足りない選手も載せるが、点数を下げる（塩谷さんの決め方）：
+//   補正 = 0.8 + 0.2 × (出た試合 ÷ 基準)（基準以上なら 1）。基準：月間は2試合、シーズンは所属チームの終わった試合の半分（切り上げ）
+// 出場時間は問わない。載せるのは評価点のある試合が1つ以上ある全員。シーズンは 2026-07-01〜2027-06-30（MLS の選手もこの期間の試合で数える）
+const SEASON_FROM = '2026-07-01', SEASON_TO = '2027-06-30', SEASON_LABEL = '2026-27';
+const MONTH_MIN = 2;
+const penaltyOf = (n, need) => n >= need ? 1 : 0.8 + 0.2 * n / need;
+const dayOf = m => kst(m.utc).ymd;
+const finishedWithStats = allFixtures.filter(m => FINISHED.includes(m.status) && statsByFixture.get(m.id));
+function periodRanking(from, to, needOf) {
+    const map = new Map();
+    for (const m of finishedWithStats) {
+        const d = dayOf(m); if (d < from || d > to) continue;
+        for (const r of statsByFixture.get(m.id)) {
+            if (!playerById.has(r.playerId) || !(r.minutes > 0)) continue;
+            const e = map.get(r.playerId) || { id: r.playerId, minutes: 0, goals: 0, assists: 0, games: 0, rated: 0, sum: 0 };
+            e.minutes += r.minutes; e.goals += r.goals; e.assists += r.assists; e.games++;
+            const rt = parseFloat(r.rating);
+            if (rt > 0) { e.rated++; e.sum += rt * multOf(m.leagueId); }
+            map.set(r.playerId, e);
+        }
+    }
+    const list = [...map.values()].filter(e => e.rated > 0).map(e => {
+        const p = playerById.get(e.id), need = needOf(p);
+        const avg = e.sum / e.rated, pen = penaltyOf(e.rated, need);
+        return { ...e, need, avg, pen, score: avg * pen };
+    });
+    list.sort((a, b) => (b.score - a.score) || ((b.goals + b.assists) - (a.goals + a.assists)) || (b.minutes - a.minutes));
+    return list;
+}
+// 月（1日〜月末。今月は昨日までの途中経過）
+const monthEnd = ym => addDays(`${ym.slice(0, 4)}-${String(+ym.slice(5, 7) + 1).padStart(2, '0')}-01`.replace(/-13-01$/, '-01-01').replace(/^(\d{4})(?=-01-01$)/, y => ym.slice(5, 7) === '12' ? String(+y + 1) : y), -1);
+const thisMonth = todayKst.slice(0, 7);
+const months = [...new Set(finishedWithStats.map(m => dayOf(m).slice(0, 7)))].filter(ym => ym >= SEASON_FROM.slice(0, 7) && ym <= thisMonth)
+    .filter(ym => periodRanking(`${ym}-01`, monthEnd(ym), () => MONTH_MIN).length >= 5).sort().reverse();
+const monthLabel = ym => `${+ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
+// シーズンの基準：所属チームの、期間内の終わった試合（成績のある試合）の半分
+const teamGamesInSeason = teamId => finishedWithStats.filter(m => (m.home.id === teamId || m.away.id === teamId) && dayOf(m) >= SEASON_FROM && dayOf(m) <= SEASON_TO).length;
+const seasonNeed = p => Math.max(1, Math.ceil(teamGamesInSeason(p.teamId) / 2));
+
+const rankTabs = (up, cur) => `<p class="tabs">${[['week', '주간', 'ranking/'], ['month', '월간', 'ranking/month/'], ['season', '시즌', 'ranking/season/']]
+    .map(([k, label, href]) => k === cur ? `<b>${label}</b>` : `<a href="${up}${href}">${label}</a>`).join(' ／ ')}</p>`;
+const MULT_NOTE = `<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, EFL 챔피언십 1.04, 벨기에 1.03, 포르투갈·2. 분데스리가·튀르키예·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크·MLS 1.00, 컵 대회 등 0.95.</p>`;
+function periodTable(list, up) {
+    return `<table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>경기</th><th>골</th><th>도움</th></tr>${list.map((e, i) => {
+        const p = playerById.get(e.id);
+        const detail = `평균 ${e.avg.toFixed(2)}${e.pen < 1 ? ` × 보정 ${e.pen.toFixed(2)} (기준 ${e.need}경기 중 ${e.rated}경기)` : ''} · ${e.minutes}분`;
+        return `<tr><td><b>${i + 1}</b></td><td class="l">${playerLink(p, up)}<br><span class="note">${esc(teamKo(p.teamId, p.team))}</span></td><td><b>${e.score.toFixed(2)}</b></td><td>${e.rated}</td><td>${e.goals}</td><td>${e.assists}</td></tr>
+<tr><td></td><td class="l note" colspan="5">${detail}</td></tr>`;
+    }).join('')}</table>`;
+}
+function monthPage(ym, up, isLatest) {
+    const list = periodRanking(`${ym}-01`, monthEnd(ym), () => MONTH_MIN);
+    const ongoing = ym === thisMonth, top = list[0] && playerById.get(list[0].id);
+    const idx = months.indexOf(ym), prev = months[idx + 1], next = months[idx - 1];
+    const nav = `<p class="note">${prev ? `<a href="${up}ranking/month/${prev}/">← ${monthLabel(prev)}</a>` : ''}${prev && next ? ' ／ ' : ''}${next ? `<a href="${up}ranking/month/${next}/">${monthLabel(next)} →</a>` : ''}</p>`;
+    const body = `
+<div class="crumb"><a href="${up}">홈</a> › <a href="${up}ranking/">활약 순위</a> › ${isLatest ? '월간' : `<a href="${up}ranking/month/">월간</a> › ${monthLabel(ym)}`}</div>
+${rankTabs(up, 'month')}
+<h1>해외파 월간 활약 순위 (${monthLabel(ym)})</h1>
+<p class="lead">${monthLabel(ym)} 경기에서 활약한 해외파 한국 선수 순위입니다${ongoing ? '(어제 경기까지의 중간 집계)' : ''}.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
+${periodTable(list, up)}
+<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 달에 평점이 있는 경기의 평균으로 순위를 매깁니다. ${MONTH_MIN}경기 미만이면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ ${MONTH_MIN})을 곱합니다. 출전 시간 제한은 없습니다. 매일 아침 업데이트됩니다.</p>
+${MULT_NOTE}
+${nav}
+<h2>지난 순위</h2>
+<div class="group">${months.map(m => `<a href="${up}ranking/month/${m}/">${monthLabel(m)}</a>`).join('')}</div>`;
+    const url = isLatest ? `${C.SITE}/ranking/month/` : `${C.SITE}/ranking/month/${ym}/`;
+    return shell({ title: `해외파 월간 활약 순위 (${monthLabel(ym)}) | ${C.FULL_NAME}`,
+        description: `${monthLabel(ym)} 해외파 한국 선수 월간 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점 평균·골·도움으로 정리했습니다.`, canonical: url, up, body });
+}
+function seasonPage(up) {
+    const list = periodRanking(SEASON_FROM, todayKst, seasonNeed), top = list[0] && playerById.get(list[0].id);
+    const body = `
+<div class="crumb"><a href="${up}">홈</a> › <a href="${up}ranking/">활약 순위</a> › 시즌</div>
+${rankTabs(up, 'season')}
+<h1>해외파 시즌 활약 순위 (${SEASON_LABEL} 시즌)</h1>
+<p class="lead">${SEASON_LABEL} 시즌(2026년 7월~) 해외파 한국 선수의 활약 순위입니다(어제 경기까지).${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
+${periodTable(list, up)}
+<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 시즌 동안 평점이 있는 경기의 평균으로 순위를 매깁니다. 소속 팀 경기 수의 절반에 못 미치면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ 기준)을 곱합니다. 출전 시간 제한은 없습니다. MLS 선수도 2026년 7월 이후 경기로 계산합니다. 매일 아침 업데이트됩니다.</p>
+${MULT_NOTE}`;
+    return shell({ title: `해외파 시즌 활약 순위 (${SEASON_LABEL}) | ${C.FULL_NAME}`,
+        description: `${SEASON_LABEL} 시즌 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점 평균·골·도움으로 정리했습니다.`, canonical: `${C.SITE}/ranking/season/`, up, body });
 }
 
 // ---------- 書き出し ----------
@@ -409,9 +501,18 @@ if (closedWeeks.length) {
     for (const wk of closedWeeks) changed += writeIfChanged(path.join(PUB, 'ranking', wk, 'index.html'), rankingPage(wk, '../../', false));
     for (const dir of fs.readdirSync(path.join(PUB, 'ranking'))) {
         const full = path.join(PUB, 'ranking', dir);
-        if (fs.statSync(full).isDirectory() && !closedWeeks.includes(dir)) { fs.rmSync(full, { recursive: true }); changed++; }
+        if (fs.statSync(full).isDirectory() && !closedWeeks.includes(dir) && !['month', 'season'].includes(dir)) { fs.rmSync(full, { recursive: true }); changed++; }
     }
 }
+if (months.length) {
+    changed += writeIfChanged(path.join(PUB, 'ranking', 'month', 'index.html'), monthPage(months[0], '../../', true));
+    for (const ym of months) changed += writeIfChanged(path.join(PUB, 'ranking', 'month', ym, 'index.html'), monthPage(ym, '../../../', false));
+    for (const dir of fs.readdirSync(path.join(PUB, 'ranking', 'month'))) {
+        const full = path.join(PUB, 'ranking', 'month', dir);
+        if (fs.statSync(full).isDirectory() && !months.includes(dir)) { fs.rmSync(full, { recursive: true }); changed++; }
+    }
+}
+changed += writeIfChanged(path.join(PUB, 'ranking', 'season', 'index.html'), seasonPage('../../'));
 for (const p of built) changed += writeIfChanged(path.join(PUB, 'player', p.slug, 'index.html'), playerPage(p));
 // 名簿から外れた選手のページを消す
 const keep = new Set(built.map(p => p.slug));
@@ -442,7 +543,7 @@ changed += writeIfChanged(path.join(PUB, 'about', 'index.html'), aboutPage());
 changed += writeIfChanged(path.join(PUB, 'CNAME'), new URL(C.SITE).host + '\n');
 changed += writeIfChanged(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.SITE}/sitemap.xml\n`);
 
-const urls = [`${C.SITE}/`, `${C.SITE}/player/`, `${C.SITE}/ranking/`, `${C.SITE}/about/`, ...closedWeeks.map(w => `${C.SITE}/ranking/${w}/`), ...built.map(p => `${C.SITE}/player/${p.slug}/`)];
+const urls = [`${C.SITE}/`, `${C.SITE}/player/`, `${C.SITE}/ranking/`, `${C.SITE}/about/`, `${C.SITE}/ranking/month/`, `${C.SITE}/ranking/season/`, ...months.map(m => `${C.SITE}/ranking/month/${m}/`), ...closedWeeks.map(w => `${C.SITE}/ranking/${w}/`), ...built.map(p => `${C.SITE}/player/${p.slug}/`)];
 changed += writeIfChanged(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`[Build] 選手 ${built.length}人、試合 ${allFixtures.length}件、成績のある試合 ${statsByFixture.size}件。変わったファイル ${changed}`);
 fs.writeFileSync(path.join(ROOT, 'data', 'missing_teams.json'), JSON.stringify(Object.fromEntries([...MISSING_TEAMS].sort((a, b) => a[0] - b[0])), null, 1), 'utf8');
