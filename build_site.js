@@ -299,6 +299,7 @@ ${p.birth ? `<tr><th>생년월일</th><td>${esc(p.birth.replace(/-/g, '.'))} (�
 <h2>${seasonLabel(p)} 시즌 기록</h2>
 <div class="stats"><div><b>${d.total.apps}</b><span>출전</span></div><div><b>${d.total.goals}</b><span>골</span></div><div><b>${d.total.assists}</b><span>도움</span></div></div>
 <p class="note">${d.fromMatches ? '리그·컵 대회 포함, 경기별 기록 합계 (선수 기록이 제공되지 않는 일부 컵 대회는 제외).' : `${esc(lg)} 기록만 (API-Football 집계). 경기별 기록은 준비 중입니다.`}</p>
+${rankSummary(p)}
 <h2>다음 경기</h2>
 ${next.length ? next.map(m => matchCard(m, '../../', true)).join('') : '<div class="empty">예정된 경기 정보가 아직 없습니다.</div>'}
 <h2>최근 경기</h2>
@@ -487,6 +488,23 @@ ${periodTable(list, up)}
 ${MULT_NOTE}`;
     return shell({ title: `해외파 시즌 활약 순위 (${SEASON_LABEL}) | ${C.FULL_NAME}`,
         description: `${SEASON_LABEL} 시즌 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점 평균·골·도움으로 정리했습니다.`, canonical: `${C.SITE}/ranking/season/`, up, body });
+}
+
+// 選手ページの「활약 순위」：シーズンの順位、週間1位・月間1位の回数（月間は終わった月だけ数える。2026-12-17〜）
+let seasonListCache = null;
+function rankSummary(p) {
+    const up = '../../';
+    seasonListCache = seasonListCache || periodRanking(SEASON_FROM, todayKst, seasonNeed);
+    const i = seasonListCache.findIndex(e => e.id === p.id), e = seasonListCache[i];
+    const weekWins = closedWeeks.filter(wk => (rankingOf(wk)[0] || {}).id === p.id);
+    const monthWins = months.filter(ym => ym !== thisMonth && (periodRanking(`${ym}-01`, monthEnd(ym), () => MONTH_MIN)[0] || {}).id === p.id);
+    const links = (list, href, label) => list.length ? ` <span class="note">(${list.map(x => `<a href="${up}${href(x)}">${label(x)}</a>`).join(', ')})</span>` : '';
+    return `<h2>활약 순위</h2>
+<table class="prof">
+<tr><th>${SEASON_LABEL} 시즌</th><td>${e ? `<b>${i + 1}위</b> / ${seasonListCache.length}명 (점수 ${e.score.toFixed(2)})` : '평점 기록 없음'} <span class="note"><a href="${up}ranking/season/">시즌 순위 보기</a></span></td></tr>
+<tr><th>주간 1위</th><td><b>${weekWins.length}회</b>${links(weekWins, wk => `ranking/${wk}/`, weekLabel)}</td></tr>
+<tr><th>월간 1위</th><td><b>${monthWins.length}회</b>${links(monthWins, ym => `ranking/month/${ym}/`, monthLabel)}</td></tr>
+</table>`;
 }
 
 // ---------- 書き出し ----------
