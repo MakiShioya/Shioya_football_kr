@@ -855,7 +855,11 @@ if (stCodes.length) { fs.mkdirSync(path.join(PUB, 'standings'), { recursive: tru
 
 // 公開用：独自ドメイン（GitHub Pages が読む）と robots.txt
 changed += writeIfChanged(path.join(PUB, 'CNAME'), new URL(C.SITE).host + '\n');
-changed += writeIfChanged(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.SITE}/sitemap.xml\n`);
+// robots.txt：検索エンジン（Google・NAVER など）は通し、AI の学習用のロボットは断る（日本版の Cloudflare が付ける一覧と同じ。利用規約 제4조 に合わせて。2026-12-18〜）
+const AI_TRAIN_BOTS = ['Amazonbot', 'Applebot-Extended', 'Bytespider', 'CCBot', 'ClaudeBot', 'Diffbot', 'Google-Extended', 'GPTBot', 'omgili', 'anthropic-ai', 'Claude-Web', 'cohere-ai',
+    'MistralAI-Training', 'meta-externalagent', 'GoogleOther', 'Baiduspider', 'PetalBot', 'AwarioSmartBot', 'AwarioRssBot', 'Google-CloudVertexBot', 'QualifiedBot', 'Cotoyogi',
+    'ICC-Crawler', 'atlassian-bot', 'FishBot', 'BorderxBot', 'NavuBot', 'SemrushBot-SWA', 'WARDBot', 'magpie-crawler', 'KimiBot', 'CitibotSiteCrawler'];
+changed += writeIfChanged(path.join(PUB, 'robots.txt'), `# 이용약관: ${C.SITE}/terms/\nUser-agent: *\nContent-Signal: search=yes,ai-train=no\nAllow: /\n\n${AI_TRAIN_BOTS.map(b => `User-agent: ${b}\nDisallow: /\n`).join('\n')}\nSitemap: ${C.SITE}/sitemap.xml\n`);
 
 const urls = [`${C.SITE}/`, `${C.SITE}/player/`, `${C.SITE}/ranking/`, `${C.SITE}/about/`, ...(stCodes.length ? [`${C.SITE}/standings/`] : []), `${C.SITE}/ranking/month/`, `${C.SITE}/ranking/season/`, ...months.map(m => `${C.SITE}/ranking/month/${m}/`), ...closedWeeks.map(w => `${C.SITE}/ranking/${w}/`), ...built.map(p => `${C.SITE}/player/${p.slug}/`)];
 changed += writeIfChanged(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
