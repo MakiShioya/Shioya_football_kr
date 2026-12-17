@@ -81,3 +81,53 @@
 
 ### 韓国語版に記事が無く、こちらで書いた下書き（確認できていない）
 로멜（Lommel）、쇠네르위스케（Sønderjyske）、발렌시아（Valencia。記事はあるが言語間リンクが取れなかった）、엘체（Elche。同）、에르주룸스포르（Erzurumspor）、WSG 티롤（WSG Tirol）、에그나티아（Egnatia）、알베르카（Alverca）、토렌스（Torreense）、라루비에르（La Louvière）、초룸（Çorum）、아로사（Arosa）、크리쇼（Krieschow）
+
+
+## 追加：順位表に出るクラブ（2026-12-17）
+英語版ウィキペディアの記事の韓国語版へのリンク（langlinks）から記事名を取り、表示では FC・FK・SK などを省いた。오르후스（AGF）と KuPS は、正式名が長いので通称。韓国語版の記事が無かった3クラブ（Sabah FK・Ararat-Armenia・Inter Club d'Escaldes）は、推測で書かず英語のまま。
+
+| 番号 | 英語版の記事 | ハングル | 出典 |
+|---|---|---|---|
+| 63 | Leeds United F.C. | 리즈 유나이티드 | [韓国語版ウィキペディア「리즈 유나이티드 FC」](https://ko.wikipedia.org/wiki/%EB%A6%AC%EC%A6%88_%EC%9C%A0%EB%82%98%EC%9D%B4%ED%8B%B0%EB%93%9C_FC) |
+| 47 | Tottenham Hotspur F.C. | 토트넘 홋스퍼 | [韓国語版ウィキペディア「토트넘 홋스퍼 FC」](https://ko.wikipedia.org/wiki/%ED%86%A0%ED%8A%B8%EB%84%98_%ED%99%8B%EC%8A%A4%ED%8D%BC_FC) |
+| 406 | Aarhus Gymnastikforening | 오르후스 | [韓国語版ウィキペディア「오르후스 짐나스티크포레닝」](https://ko.wikipedia.org/wiki/%EC%98%A4%EB%A5%B4%ED%9B%84%EC%8A%A4_%EC%A7%90%EB%82%98%EC%8A%A4%ED%8B%B0%ED%81%AC%ED%8F%AC%EB%A0%88%EB%8B%9D) |
+| 895 | Como 1907 | 코모 1907 | [韓国語版ウィキペディア「코모 1907」](https://ko.wikipedia.org/wiki/%EC%BD%94%EB%AA%A8_1907) |
+| 550 | FC Shakhtar Donetsk | 샤흐타르 도네츠크 | [韓国語版ウィキペディア「FC 샤흐타르 도네츠크」](https://ko.wikipedia.org/wiki/FC_%EC%83%A4%ED%9D%90%ED%83%80%EB%A5%B4_%EB%8F%84%EB%84%A4%EC%B8%A0%ED%81%AC) |
+| 327 | FK Bodø/Glimt | 보되/글림트 | [韓国語版ウィキペディア「FK 보되/글림트」](https://ko.wikipedia.org/wiki/FK_%EB%B3%B4%EB%90%98/%EA%B8%80%EB%A6%BC%ED%8A%B8) |
+| 497 | AS Roma | AS 로마 | [韓国語版ウィキペディア「AS 로마」](https://ko.wikipedia.org/wiki/AS_%EB%A1%9C%EB%A7%88) |
+| 575 | AEK Athens F.C. | AEK 아테네 | [韓国語版ウィキペディア「AEK 아테네 FC」](https://ko.wikipedia.org/wiki/AEK_%EC%95%84%ED%85%8C%EB%84%A4_FC) |
+| 656 | ŠK Slovan Bratislava | 슬로반 브라티슬라바 | [韓国語版ウィキペディア「ŠK 슬로반 브라티슬라바」](https://ko.wikipedia.org/wiki/%C5%A0K_%EC%8A%AC%EB%A1%9C%EB%B0%98_%EB%B8%8C%EB%9D%BC%ED%8B%B0%EC%8A%AC%EB%9D%BC%EB%B0%94) |
+| 496 | Juventus FC | 유벤투스 | [韓国語版ウィキペディア「유벤투스 FC」](https://ko.wikipedia.org/wiki/%EC%9C%A0%EB%B2%A4%ED%88%AC%EC%8A%A4_FC) |
+| 651 | Ferencvárosi TC | 페렌츠바로시 | [韓国語版ウィキペディア「페렌츠바로시 TC」](https://ko.wikipedia.org/wiki/%ED%8E%98%EB%A0%8C%EC%B8%A0%EB%B0%94%EB%A1%9C%EC%8B%9C_TC) |
+| 413 | NEC Nijmegen | NEC 네이메헌 | [韓国語版ウィキペディア「NEC 네이메헌」](https://ko.wikipedia.org/wiki/NEC_%EB%84%A4%EC%9D%B4%EB%A9%94%ED%97%8C) |
+| 201 | AZ Alkmaar | AZ 알크마르 | [韓国語版ウィキペディア「AZ 알크마르」](https://ko.wikipedia.org/wiki/AZ_%EC%95%8C%ED%81%AC%EB%A7%88%EB%A5%B4) |
+| 553 | Olympiacos F.C. | 올림피아코스 | [韓国語版ウィキペディア「올림피아코스 FC」](https://ko.wikipedia.org/wiki/%EC%98%AC%EB%A6%BC%ED%94%BC%EC%95%84%EC%BD%94%EC%8A%A4_FC) |
+| 489 | AC Milan | AC 밀란 | [韓国語版ウィキペディア「AC 밀란」](https://ko.wikipedia.org/wiki/AC_%EB%B0%80%EB%9E%80) |
+| 567 | FC Viktoria Plzeň | 빅토리아 플젠 | [韓国語版ウィキペディア「FC 빅토리아 플젠」](https://ko.wikipedia.org/wiki/FC_%EB%B9%85%ED%86%A0%EB%A6%AC%EC%95%84_%ED%94%8C%EC%A0%A0) |
+| 94 | Stade Rennais FC | 스타드 렌 | [韓国語版ウィキペディア「스타드 렌 FC」](https://ko.wikipedia.org/wiki/%EC%8A%A4%ED%83%80%EB%93%9C_%EB%A0%8C_FC) |
+| 80 | Olympique Lyonnais | 올랭피크 리옹 | [韓国語版ウィキペディア「올랭피크 리옹」](https://ko.wikipedia.org/wiki/%EC%98%AC%EB%9E%AD%ED%94%BC%ED%81%AC_%EB%A6%AC%EC%98%B9) |
+| 646 | PFC Levski Sofia | 레프스키 소피아 | [韓国語版ウィキペディア「PFC 레프스키 소피아」](https://ko.wikipedia.org/wiki/PFC_%EB%A0%88%ED%94%84%EC%8A%A4%ED%82%A4_%EC%86%8C%ED%94%BC%EC%95%84) |
+| 620 | GNK Dinamo Zagreb | 디나모 자그레브 | [韓国語版ウィキペディア「GNK 디나모 자그레브」](https://ko.wikipedia.org/wiki/GNK_%EB%94%94%EB%82%98%EB%AA%A8_%EC%9E%90%EA%B7%B8%EB%A0%88%EB%B8%8C) |
+| 81 | Olympique de Marseille | 올랭피크 드 마르세유 | [韓国語版ウィキペディア「올랭피크 드 마르세유」](https://ko.wikipedia.org/wiki/%EC%98%AC%EB%9E%AD%ED%94%BC%ED%81%AC_%EB%93%9C_%EB%A7%88%EB%A5%B4%EC%84%B8%EC%9C%A0) |
+| 4360 | NK Celje | 첼레 | [韓国語版ウィキペディア「NK 첼레」](https://ko.wikipedia.org/wiki/NK_%EC%B2%BC%EB%A0%88) |
+| 1124 | OFI Crete F.C. | OFI 크레타 | [韓国語版ウィキペディア「OFI 크레타」](https://ko.wikipedia.org/wiki/OFI_%ED%81%AC%EB%A0%88%ED%83%80) |
+| 336 | Jagiellonia Białystok | 야기엘로니아 비아위스토크 | [韓国語版ウィキペディア「야기엘로니아 비아위스토크」](https://ko.wikipedia.org/wiki/%EC%95%BC%EA%B8%B0%EC%97%98%EB%A1%9C%EB%8B%88%EC%95%84_%EB%B9%84%EC%95%84%EC%9C%84%EC%8A%A4%ED%86%A0%ED%81%AC) |
+| 347 | Lech Poznań | 레흐 포즈난 | [韓国語版ウィキペディア「레흐 포즈난」](https://ko.wikipedia.org/wiki/%EB%A0%88%ED%9D%90_%ED%8F%AC%EC%A6%88%EB%82%9C) |
+| 628 | AC Sparta Prague | 스파르타 프라하 | [韓国語版ウィキペディア「AC 스파르타 프라하」](https://ko.wikipedia.org/wiki/AC_%EC%8A%A4%ED%8C%8C%EB%A5%B4%ED%83%80_%ED%94%84%EB%9D%BC%ED%95%98) |
+| 321 | Lillestrøm SK | 릴레스트룀 | [韓国語版ウィキペディア「릴레스트룀 SK」](https://ko.wikipedia.org/wiki/%EB%A6%B4%EB%A0%88%EC%8A%A4%ED%8A%B8%EB%A3%80_SK) |
+| 91 | AS Monaco FC | AS 모나코 | [韓国語版ウィキペディア「AS 모나코 FC」](https://ko.wikipedia.org/wiki/AS_%EB%AA%A8%EB%82%98%EC%BD%94_FC) |
+| 499 | Atalanta BC | 아탈란타 | [韓国語版ウィキペディア「아탈란타 BC」](https://ko.wikipedia.org/wiki/%EC%95%84%ED%83%88%EB%9E%80%ED%83%80_BC) |
+| 632 | CS Universitatea Craiova | 우니베르시타테아 크라이오바 | [韓国語版ウィキペディア「CS 우니베르시타테아 크라이오바」](https://ko.wikipedia.org/wiki/CS_%EC%9A%B0%EB%8B%88%EB%B2%A0%EB%A5%B4%EC%8B%9C%ED%83%80%ED%85%8C%EC%95%84_%ED%81%AC%EB%9D%BC%EC%9D%B4%EC%98%A4%EB%B0%94) |
+| 319 | SK Brann | 브란 | [韓国語版ウィキペディア「SK 브란」](https://ko.wikipedia.org/wiki/SK_%EB%B8%8C%EB%9E%80) |
+| 617 | Panathinaikos F.C. | 파나티나이코스 | [韓国語版ウィキペディア「파나티나이코스 FC」](https://ko.wikipedia.org/wiki/%ED%8C%8C%EB%82%98%ED%8B%B0%EB%82%98%EC%9D%B4%EC%BD%94%EC%8A%A4_FC) |
+| 415 | FC Twente | 트벤터 | [韓国語版ウィキペディア「FC 트벤터」](https://ko.wikipedia.org/wiki/FC_%ED%8A%B8%EB%B2%A4%ED%84%B0) |
+| 598 | Red Star Belgrade | 츠르베나 즈베즈다 | [韓国語版ウィキペディア「FK 츠르베나 즈베즈다」](https://ko.wikipedia.org/wiki/FK_%EC%B8%A0%EB%A5%B4%EB%B2%A0%EB%82%98_%EC%A6%88%EB%B2%A0%EC%A6%88%EB%8B%A4) |
+| 2240 | Mjällby AIF | 미엘뷔 | [韓国語版ウィキペディア「미엘뷔 AIF」](https://ko.wikipedia.org/wiki/%EB%AF%B8%EC%97%98%EB%B7%94_AIF) |
+| 1122 | FK Jablonec | 야블로네츠 | [韓国語版ウィキペディア「FK 야블로네츠」](https://ko.wikipedia.org/wiki/FK_%EC%95%BC%EB%B8%94%EB%A1%9C%EB%84%A4%EC%B8%A0) |
+| 664 | FC Kairat | 카이라트 | [韓国語版ウィキペディア「FC 카이라트」](https://ko.wikipedia.org/wiki/FC_%EC%B9%B4%EC%9D%B4%EB%9D%BC%ED%8A%B8) |
+| 853 | PFC CSKA Sofia | CSKA 소피아 | [韓国語版ウィキペディア「PFC CSKA 소피아」](https://ko.wikipedia.org/wiki/PFC_CSKA_%EC%86%8C%ED%94%BC%EC%95%84) |
+| 3502 | FC Iberia 1999 | 이베리아 1999 | [韓国語版ウィキペディア「FC 이베리아 1999」](https://ko.wikipedia.org/wiki/FC_%EC%9D%B4%EB%B2%A0%EB%A6%AC%EC%95%84_1999) |
+| 3364 | FK Borac Banja Luka | 보라츠 바냐루카 | [韓国語版ウィキペディア「FK 보라츠 바냐루카」](https://ko.wikipedia.org/wiki/FK_%EB%B3%B4%EB%9D%BC%EC%B8%A0_%EB%B0%94%EB%83%90%EB%A3%A8%EC%B9%B4) |
+| 10124 | Riga FC | 리가 | [韓国語版ウィキペディア「리가 FC」](https://ko.wikipedia.org/wiki/%EB%A6%AC%EA%B0%80_FC) |
+| 3872 | FK Kauno Žalgiris | 카우노 잘기리스 | [韓国語版ウィキペディア「FK 카우노 잘기리스」](https://ko.wikipedia.org/wiki/FK_%EC%B9%B4%EC%9A%B0%EB%85%B8_%EC%9E%98%EA%B8%B0%EB%A6%AC%EC%8A%A4) |
+| 1165 | Kuopion Palloseura | KuPS | [韓国語版ウィキペディア「쿠오피온 팔로세우라」](https://ko.wikipedia.org/wiki/%EC%BF%A0%EC%98%A4%ED%94%BC%EC%98%A8_%ED%8C%94%EB%A1%9C%EC%84%B8%EC%9A%B0%EB%9D%BC) |

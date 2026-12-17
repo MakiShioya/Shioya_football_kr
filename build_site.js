@@ -28,14 +28,20 @@ const POS_KO = { Goalkeeper: '골키퍼', Defender: '수비수', Midfielder: '�
 // ---------- 小さな道具 ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+function addDays(ymd, n) { return new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n)).toISOString().slice(0, 10); }
 function kst(iso) {
     const d = new Date(new Date(iso).getTime() + 9 * 3600e3);
     const p = n => String(n).padStart(2, '0');
     return { ymd: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`, md: `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEK_KO[d.getUTCDay()]})`,
         time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`, year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
 }
-const todayKst = kst(new Date().toISOString()).ymd;
-const addDays = (ymd, n) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n)).toISOString().slice(0, 10);
+// 試合の「その日」（2026-12-17〜、日本版と同じ考え方）：한국 시간 새벽 6시 전에 시작하는 경기は前の日の夜の試合として扱う
+// （ヨーロッパの夜の試合が、朝の更新の時点では「어제」の試合になるため）。表示は「새벽 4:00(18일)」のように実際の日付を添える
+function keve(iso) {
+    const t = kst(iso), h = +t.time.slice(0, 2), early = h < 6;
+    return { ymd: early ? addDays(t.ymd, -1) : t.ymd, early, dawn: `새벽 ${h}:${t.time.slice(3)}`, day: t.day, time: t.time };
+}
+const todayKst = keve(new Date().toISOString()).ymd;
 // ハングル表記の無いチームは英語のまま出し、data/missing_teams.json に書き出す（毎朝のログにも数を出す。2026-12-17〜）
 const MISSING_TEAMS = new Map();
 const teamKo = (id, name) => TEAM_KO[id] || (MISSING_TEAMS.set(id, name), name);
@@ -72,6 +78,24 @@ for (const teamId of playersByTeam.keys()) {
             gh: x.goals.home, ga: x.goals.away, venue: x.fixture.venue && x.fixture.venue.name
         });
     }
+}
+
+// 試合の結果・状態は、日本版が毎朝取る「世界中の全試合」（public/data/matches/matches_*.json）の方が新しいので、上書きする（2026-12-17〜）。
+// チームの全日程（fixtures_team）は有料版の間だけ取り直すので、無料版に戻った後も結果が出るように。API は使わない
+{
+    const JP_MATCHES = path.join(ROOT, '..', 'Shioya_football2', 'public', 'data', 'matches');
+    const since = addDays(todayKst, -45).replace(/-/g, '');
+    let n = 0;
+    if (fs.existsSync(JP_MATCHES)) for (const f of fs.readdirSync(JP_MATCHES).filter(f => /^matches_\d{8}\.json$/.test(f) && f.slice(8, 16) >= since).sort()) {
+        for (const x of readJson(path.join(JP_MATCHES, f)).response?.matches || []) {
+            const m = fixtures.get(x.fixtureId);
+            if (!m || !x.status) continue;
+            const h = x.score?.fullTime?.home ?? null, a = x.score?.fullTime?.away ?? null;
+            if (m.status !== x.status || m.gh !== h || m.ga !== a || m.utc !== x.utcDate) n++;
+            Object.assign(m, { status: x.status, gh: h, ga: a, utc: x.utcDate || m.utc });
+        }
+    }
+    if (n) console.log(`[Build] 日本版の試合データで結果を更新した試合 ${n}`);
 }
 
 // 試合ごとの成績（null＝API に選手の成績が無い試合）
@@ -119,11 +143,37 @@ function playerData(p) {
 }
 const built = players.map(p => ({ ...p, d: playerData(p) }));
 
+// ---------- 순위표（2026-12-17〜）----------
+// 数字は日本版が毎朝、全試合の結果から計算している順位（../Shioya_football2/public/data/standings/standings.json）をそのまま使う（API は使わない）。
+// 出すのは、韓国人選手の所属クラブがある大会だけ。大会の設定（出場枠・降格の範囲・勝点の調整）も日本版の standings_config.js から読む
+const JP_ROOT = path.join(ROOT, '..', 'Shioya_football2');
+let STND = {}, STCFG = { STANDINGS: {}, POINT_ADJUST: {} };
+try { STND = readJson(path.join(JP_ROOT, 'public', 'data', 'standings', 'standings.json')); STCFG = require(path.join(JP_ROOT, 'standings_config.js')); }
+catch (e) { console.log(`[Warn] 日本版の順位が読めないので、順位表は作りません：${e.message}`); }
+const ST_ORDER = ['PL', 'PD', 'BL1', 'SA1', 'FL1', 'ELC', 'BL2', 'PPL', 'DED', 'BSA', 'SPL', 'DSL', 'SSL', 'ABL', 'CL', 'EL', 'ECL'];
+const ST_SLUG = { PL: 'premier-league', PD: 'laliga', BL1: 'bundesliga', SA1: 'serie-a', FL1: 'ligue-1', ELC: 'championship', BL2: '2-bundesliga', PPL: 'primeira-liga', DED: 'eredivisie', BSA: 'belgian-pro-league', SPL: 'scottish-premiership', DSL: 'danish-superliga', SSL: 'swiss-super-league', ABL: 'austrian-bundesliga', CL: 'champions-league', EL: 'europa-league', ECL: 'conference-league' };
+// 出場枠などの名前（日本版の表示名 → 한국어）
+const ZONE_KO = { 'CL出場圏': '챔피언스리그 진출권', 'CL予選出場圏': '챔피언스리그 예선 진출권', 'EL出場圏': '유로파리그 진출권', 'ECL出場圏': '컨퍼런스리그 진출권',
+    '自動昇格圏': '자동 승격', '昇格プレーオフ': '승격 플레이오프', '残留プレーオフ': '잔류 플레이오프', '降格圏': '강등권', '上位グループ': '상위 스플릿', '下位グループ': '하위 스플릿',
+    'ベスト16に進む': '16강 직행', 'プレーオフに進む': '녹아웃 플레이오프' };
+// 勝点の調整の説明（日本版の POINT_ADJUST と同じクラブ。チーム番号 → 한국어）
+const ADJUST_KO = { 41: '사우샘프턴: 징계로 승점 4점 감점', 863: '유베 스타비아: 징계로 승점 4점 감점', 554: '안데를레흐트: 12월 1일 판정으로 승점 1점 취소' };
+const stCodes = ST_ORDER.filter(c => STND[c] && STCFG.STANDINGS[c] && STND[c].rows.some(r => playersByTeam.has(r.id)));
+const stName = c => leagueKo(STCFG.STANDINGS[c].id, c);
+const stZone = (c, rank) => (STCFG.STANDINGS[c].zones || []).find(z => rank >= z[0] && rank <= z[1]);
+// その大会での、チームの今の順位（選手ページに出す）
+function rankOf(teamId) {
+    for (const c of stCodes) { const r = STND[c].rows.find(x => x.id === teamId); if (r && r.p > 0 && !['CL', 'EL', 'ECL'].includes(c)) return { c, r }; }
+    return null;
+}
+
 // ---------- 画面の部品 ----------
 const LEAGUE_ORDER_IDS = [39, 140, 78, 135, 61, 2, 40, 79, 94, 88, 144, 179, 119, 207, 218, 203, 253, 307, 98, 99, 169, 305, 301];
 const leagueRank = id => { const i = LEAGUE_ORDER_IDS.indexOf(id); return i < 0 ? 999 : i; };
 const playerLink = (p, up) => `<a href="${up}player/${p.slug}/">${esc(p.nameKo)}</a>`;
-const scoreText = m => FINISHED.includes(m.status) || LIVE.includes(m.status) ? `${m.gh ?? '-'} - ${m.ga ?? '-'}` : (CANCELLED.includes(m.status) ? '연기/취소' : kst(m.utc).time);
+// 時刻：日付の見出しがある所（その日の欄）では「새벽 4:00(18일)」、日付つきのカードでは「새벽 4:00」
+const timeKo = (iso, withDate) => { const e = keve(iso); return e.early ? (withDate ? e.dawn : `${e.dawn}(${e.day}일)`) : e.time; };
+const scoreText = (m, withDate = false) => FINISHED.includes(m.status) || LIVE.includes(m.status) ? `${m.gh ?? '-'} - ${m.ga ?? '-'}` : (CANCELLED.includes(m.status) ? '연기/취소' : timeKo(m.utc, withDate));
 
 function matchCard(m, up, withDate = false) {
     const t = kst(m.utc);
@@ -143,7 +193,7 @@ function matchCard(m, up, withDate = false) {
             <div class="card-head">${withDate ? `${t.year}.${t.md} · ` : ''}${esc(leagueKo(m.leagueId, m.leagueName))}${live}</div>
             <div class="card-main">
                 <span class="team">${esc(teamKo(m.home.id, m.home.name))}</span>
-                <span class="score">${esc(scoreText(m))}</span>
+                <span class="score">${esc(scoreText(m, withDate))}</span>
                 <span class="team">${esc(teamKo(m.away.id, m.away.name))}</span>
             </div>
             <div class="card-players">${kr.map(p => playerLink(p, up)).join(' · ')}</div>${statLine ? `
@@ -193,6 +243,14 @@ table.list td.l { text-align:left; }
 .group h3 { font-size:0.92rem; margin:10px 0 2px; }
 .group a { display:inline-block; margin:2px 10px 2px 0; }
 .note { font-size:0.75rem; color:var(--sub); }
+table.st td, table.st th { padding:5px 2px; white-space:nowrap; } table.st td.l { white-space:normal; min-width:5.5em; }
+table.st tr.kr td { background:#fde9c8; } table.st .rk { border-left:5px solid transparent; font-weight:700; } table.st .fm b { font-weight:700; margin:0 1px; }
+.fw { color:#2e7d32; } .fd { color:#777; } .fl { color:#c62828; } .mu, .md { display:block; font-size:0.65rem; font-weight:400; } .mu { color:#2e7d32; } .md { color:#c62828; }
+.tw { overflow-x:auto; } .stl { scroll-margin-top:16px; } .stl[hidden] { display:none !important; }
+.stbar { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; } .stbar a { font-size:0.82rem; padding:4px 10px; border-radius:16px; border:1.5px solid var(--accent); color:var(--accent); text-decoration:none; background:var(--card); } .stbar a.on { background:var(--accent); color:#fff; }
+.key { display:inline-block; border-left:5px solid; padding-left:5px; margin:0 8px 4px 0; }
+.z-cl { border-left-color:#1f5fa8 !important; } .z-cl2 { border-left-color:#6ea3d8 !important; } .z-el { border-left-color:#e08a1e !important; } .z-ecl { border-left-color:#3f9b54 !important; }
+.z-up { border-left-color:#1f5fa8 !important; } .z-po { border-left-color:#e08a1e !important; } .z-low { border-left-color:#a58a6a !important; } .z-downpo { border-left-color:#d98c86 !important; } .z-down { border-left-color:#b03a2e !important; }
 footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 20px; }
 `;
 
@@ -227,7 +285,7 @@ function shell({ title, description, canonical, up, body, jsonLd }) {
 <header class="top"><a href="${up}"><div class="name">${esc(C.SITE_NAME)} <span class="brand">${esc(C.BRAND)}</span></div><div class="tag">${esc(C.TAGLINE)}</div></a></header>
 <main>
 ${body}
-<footer><a href="${up}">오늘의 경기</a> ／ <a href="${up}ranking/">활약 순위</a> ／ <a href="${up}player/">선수 목록</a> ／ <a href="${up}about/">이 사이트에 대하여</a> ／ <a href="${up}privacy/">개인정보처리방침</a><br>경기 시간은 모두 한국 시간(KST)입니다. 데이터: API-Football<br>운영: <a href="https://shioya-soft.com/">Shioya Soft</a></footer>
+<footer><a href="${up}">오늘의 경기</a> ／ <a href="${up}ranking/">활약 순위</a> ／ <a href="${up}standings/">순위표</a> ／ <a href="${up}player/">선수 목록</a> ／ <a href="${up}about/">이 사이트에 대하여</a> ／ <a href="${up}privacy/">개인정보처리방침</a><br>경기 시간은 모두 한국 시간(KST)입니다. 데이터: API-Football<br>운영: <a href="https://shioya-soft.com/">Shioya Soft</a></footer>
 </main>
 </body>
 </html>
@@ -236,7 +294,7 @@ ${body}
 
 // ---------- トップ ----------
 function dayBlock(label, ymd) {
-    const ms = allFixtures.filter(m => kst(m.utc).ymd === ymd);
+    const ms = allFixtures.filter(m => keve(m.utc).ymd === ymd);
     const t = kst(`${ymd}T03:00:00Z`);
     return `<h2>${label} · ${t.month}월 ${t.day}일(${WEEK_KO[new Date(ymd + 'T00:00:00Z').getUTCDay()]})</h2>
 ${ms.length ? ms.map(m => matchCard(m, '')).join('') : '<div class="empty">한국 선수 소속 팀의 경기가 없습니다.</div>'}`;
@@ -293,7 +351,7 @@ function playerPage(p) {
 <table class="prof">
 <tr><th>이름</th><td>${esc(p.nameKo)} (${esc(p.nameEn)})</td></tr>
 <tr><th>소속</th><td>${esc(team)}</td></tr>
-<tr><th>리그</th><td>${esc(lg)}</td></tr>
+<tr><th>리그</th><td>${esc(lg)}</td></tr>${(() => { const x = rankOf(p.teamId); return x ? `<tr><th>현재 순위</th><td><a href="../../standings/#${ST_SLUG[x.c]}">${esc(stName(x.c))} ${x.r.rank}위</a> (${x.r.p}경기 · 승점 ${x.r.pts})</td></tr>` : ''; })()}
 <tr><th>포지션</th><td>${esc(POS_KO[p.position] || p.position || '')}</td></tr>
 ${p.birth ? `<tr><th>생년월일</th><td>${esc(p.birth.replace(/-/g, '.'))} (만 ${ageOf(p.birth)}세)</td></tr>` : ''}
 </table>
@@ -598,11 +656,63 @@ changed += writeIfChanged(path.join(PUB, 'ga.js'), `// ga.js：アクセス解�
     window.gtag('config', GA_ID);
 })();
 `);
+function standingsPage() {
+    const formKo = f => f.map(x => x === 'W' ? '<b class="fw">승</b>' : x === 'D' ? '<b class="fd">무</b>' : '<b class="fl">패</b>').join('');
+    const move = r => !r.prev || r.prev === r.rank ? '' : r.prev > r.rank ? `<span class="mu">↑${r.prev - r.rank}</span>` : `<span class="md">↓${r.rank - r.prev}</span>`;
+    const last = stCodes.map(c => STND[c].last).sort().pop();
+    const lastT = kst(keve(last).ymd + 'T03:00:00Z');
+    const krClubs = stCodes.flatMap(c => STND[c].rows.filter(r => playersByTeam.has(r.id)).map(r => ({ c, r })));
+    const firsts = krClubs.filter(x => x.r.rank === 1 && !['CL', 'EL', 'ECL'].includes(x.c));
+    const card = (c, i) => {
+        const S = STND[c], zs = [...new Map((STCFG.STANDINGS[c].zones || []).map(z => [z[2], z])).values()];
+        const adj = S.rows.filter(r => r.adjust && ADJUST_KO[r.id]).map(r => ADJUST_KO[r.id]);
+        const rows = S.rows.map(r => {
+            const z = stZone(c, r.rank), ps = playersByTeam.get(r.id) || [];
+            return `<tr${ps.length ? ' class="kr"' : ''}><td class="rk${z ? ` z-${z[2]}` : ''}">${r.rank}${move(r)}</td><td class="l">${esc(teamKo(r.id, r.team))}${ps.length ? `<br>${ps.map(p => `<a href="../player/${p.slug}/">${esc(p.nameKo)}</a>`).join('·')}` : ''}</td><td>${r.p}</td><td><b>${r.pts}</b>${r.adjust ? '※' : ''}</td><td>${r.w}-${r.d}-${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td class="fm">${formKo(r.form)}</td></tr>`;
+        }).join('\n');
+        return `<section class="stl" id="${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? ' hidden' : ''}>
+<h2>${esc(stName(c))} 순위표</h2>
+<p class="note">한국 시간 ${kst(keve(S.last).ymd + 'T03:00:00Z').month}월 ${kst(keve(S.last).ymd + 'T03:00:00Z').day}일 경기까지. 색으로 표시한 줄이 한국 선수 소속 클럽입니다.</p>
+<div class="tw"><table class="list st"><tr><th>순위</th><th>클럽</th><th>경기</th><th>승점</th><th>승-무-패</th><th>득실</th><th>최근 5경기</th></tr>
+${rows}
+</table></div>
+<p class="note">${zs.map(z => `<span class="key z-${z[2]}">${esc(ZONE_KO[z[3]] || z[3])}</span>`).join(' ')}${adj.length ? `<br>※ ${adj.map(esc).join(' / ')}` : ''}</p>
+</section>`;
+    };
+    const body = `<p class="crumb"><a href="../">홈</a> › 순위표</p>
+<h1>해외 축구 순위표 (${SEASON_LABEL})</h1>
+<p class="lead">한국 선수가 뛰는 리그와 UEFA 대회의 순위표입니다(한국 시간 ${lastT.month}월 ${lastT.day}일 경기까지). 아래에서 리그를 고르면 전체 클럽의 순위를 볼 수 있고, 한국 선수 소속 클럽(${new Set(krClubs.map(x => x.r.id)).size}곳)은 색으로 표시했습니다.${firsts.length ? ` 지금 1위인 소속 클럽은 ${firsts.map(x => `${teamKo(x.r.id, x.r.team)}(${(playersByTeam.get(x.r.id) || []).map(p => p.nameKo).join('·')})`).join(', ')}입니다.` : ''} 매일 아침 업데이트.</p>
+<div class="stbar">${stCodes.map((c, i) => `<a href="#${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? '' : ' class="on"'}>${esc(stName(c))}</a>`).join('')}</div>
+${stCodes.map(card).join('\n')}
+<p class="note">순위·승점은 API-Football의 경기 결과를 바탕으로 이 사이트에서 계산했습니다. 승-무-패의 최근 5경기는 오른쪽이 가장 최근 경기, ↑↓는 1주일 전 순위와의 차이입니다. 출전권·강등 범위는 참고용이며, 컵 대회 결과 등에 따라 달라질 수 있습니다.</p>
+<script>
+(function () {
+    var tabs = document.querySelectorAll('.stbar a'), cards = document.querySelectorAll('.stl');
+    function show(slug, scroll) {
+        var ok = false;
+        cards.forEach(function (c) { var m = c.getAttribute('data-lg') === slug; c.hidden = !m; if (m) ok = true; });
+        if (!ok) return;
+        tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-lg') === slug); });
+        if (scroll) document.getElementById(slug).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function (e) { e.preventDefault(); show(t.getAttribute('data-lg'), true); history.replaceState(null, '', '#' + t.getAttribute('data-lg')); }); });
+    if (location.hash) show(location.hash.slice(1), false);
+    window.addEventListener('hashchange', function () { show(location.hash.slice(1), true); });
+})();
+</script>`;
+    return shell({ title: `해외 축구 순위표 ${SEASON_LABEL} | 프리미어리그·라리가·분데스리가 등 ${stCodes.length}개 대회 | ${C.FULL_NAME}`,
+        description: `${stCodes.map(stName).slice(0, 5).join('·')} 등 한국 선수가 뛰는 ${stCodes.length}개 대회의 ${SEASON_LABEL} 시즌 순위표. 승점·득실·최근 5경기·지난주 대비 순위 변동을 매일 아침 업데이트하고, 한국 선수 소속 클럽을 표시합니다.`,
+        canonical: `${C.SITE}/standings/`, up: '../', body,
+        jsonLd: { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+            { '@type': 'ListItem', position: 1, name: C.FULL_NAME, item: `${C.SITE}/` }, { '@type': 'ListItem', position: 2, name: '순위표', item: `${C.SITE}/standings/` }] } });
+}
+if (stCodes.length) { fs.mkdirSync(path.join(PUB, 'standings'), { recursive: true }); changed += writeIfChanged(path.join(PUB, 'standings', 'index.html'), standingsPage()); }
+
 // 公開用：独自ドメイン（GitHub Pages が読む）と robots.txt
 changed += writeIfChanged(path.join(PUB, 'CNAME'), new URL(C.SITE).host + '\n');
 changed += writeIfChanged(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.SITE}/sitemap.xml\n`);
 
-const urls = [`${C.SITE}/`, `${C.SITE}/player/`, `${C.SITE}/ranking/`, `${C.SITE}/about/`, `${C.SITE}/ranking/month/`, `${C.SITE}/ranking/season/`, ...months.map(m => `${C.SITE}/ranking/month/${m}/`), ...closedWeeks.map(w => `${C.SITE}/ranking/${w}/`), ...built.map(p => `${C.SITE}/player/${p.slug}/`)];
+const urls = [`${C.SITE}/`, `${C.SITE}/player/`, `${C.SITE}/ranking/`, `${C.SITE}/about/`, ...(stCodes.length ? [`${C.SITE}/standings/`] : []), `${C.SITE}/ranking/month/`, `${C.SITE}/ranking/season/`, ...months.map(m => `${C.SITE}/ranking/month/${m}/`), ...closedWeeks.map(w => `${C.SITE}/ranking/${w}/`), ...built.map(p => `${C.SITE}/player/${p.slug}/`)];
 changed += writeIfChanged(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`[Build] 選手 ${built.length}人、試合 ${allFixtures.length}件、成績のある試合 ${statsByFixture.size}件。変わったファイル ${changed}`);
 fs.writeFileSync(path.join(ROOT, 'data', 'missing_teams.json'), JSON.stringify(Object.fromEntries([...MISSING_TEAMS].sort((a, b) => a[0] - b[0])), null, 1), 'utf8');
