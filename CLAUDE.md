@@ -1,0 +1,46 @@
+# 韓国版しおやフットボール（Shioya_football_kr）— Claude 用の地図
+
+海外でプレーする韓国人サッカー選手の試合日程・成績を韓国語で見せる Web サイト（2026-12-17 開始・試作段階）。対象は欧州のリーグと MLS（29人。J1・中国などは無料版に戻った後に続けられないため外した）。
+公開先は `kr.shioya-soft.com`（予定。まだ公開していない）。サイト名は「해외파 일정 · 소금풋볼」（仮決定。`site_config.js`）。
+日本版（`/Users/makishioya/Shioya_football2`）とは別のフォルダ・別のリポジトリ。移籍情報・配信情報のような手で追うものは作らない方針。
+
+## データの流れ
+
+```
+日本版が毎朝取る public/data/matches/matches_*.json（世界中の全試合）── fetch_stats.js が「韓国人のいるチームの終わった試合」を拾う
+日本版の data_raw/fixtures_team/<チーム番号>.json（欧州の日本人チームの今季の全試合）── 同じチームならそのまま使う
+   ▼
+tools/fetch_schedule.js ──► data_raw/fixtures_team/（日本版に無いチームの今季の全試合。Jリーグはシーズン 2027）
+tools/fetch_stats.js    ──► data/stats/<試合番号>.json（韓国人選手の行だけ）、data_raw/fixture_players/（返事全体）
+tools/scan_nationality.js ─► data_raw/players_league/（16リーグ以外の名簿。国籍つき）
+tools/build_roster.js   ──► data/roster_draft.json（＋ --write で data/players_kr.json）
+build_site.js           ──► public/index.html・public/player/<姓-名>/・public/player/index.html・sitemap.xml・style.css
+```
+
+## ファイル
+
+| ファイル | 役割 |
+|---|---|
+| `site_config.js` | URL・サイト名・キャッチコピー |
+| `names_ko.js` | 選手・チーム・リーグのハングル表記（キーは API の番号）。2026-12-17 に韓国の資料と照合済み（docs/names_check.md） |
+| `data/players_kr.json` | 名簿（番号・所属・リーグ・名簿の時点の API 集計） |
+| `build_site.js` | ページを作る（API は使わない） |
+| `tools/api.js` | API を呼ぶ部品。キーは環境変数 `API_SPORTS_KEY`（`~/.config/shioya_football/api_sports.env` を読み込む。中身は表示しない） |
+| `data_raw/` | API の返事（git 管理外・非公開） |
+| `tools/build_font_slices.py` | 手書き風のハングルフォント Gaegu（OFL。元は `font_src/`、ttf は git 管理外）を `public/font/split/gaegu-<400|700>.<番号>.woff2` に分け、`data/font_faces.css`（build_site.js が style.css の先頭に入れる）を作る。Gaegu のハングルは 2,350字（よく使う字の全部）で、全部どこかのファイルに入るので、選手が増えても作り直さなくてよい。実行は `.venv/bin/python tools/build_font_slices.py`（.venv に fonttools・brotli） |
+| `daily_update.sh` | 毎朝の更新（日本版の 09:01 の更新が終わるのを最大40分待つ → 日程 → 成績（30日前〜昨日、1回最大40回。無料版では8回・10回は残す。取れない分は次の朝）→ ページ生成）。ログ `daily_update.log`。まだ commit・push しない |
+| `tools/launchd/com.shioyasoft.football-kr.update.plist` | 毎朝 09:30 に daily_update.sh を動かす launchd の設定（~/Library/LaunchAgents に入れて使う） |
+
+## 手元での確認
+
+```
+node build_site.js
+python3 -m http.server 8765 --bind 127.0.0.1 --directory public   # http://127.0.0.1:8765/
+```
+
+## 注意
+
+- 日本版のリポジトリに何も書かない（追跡ファイルに未コミットの変更があると、日本版の 09:01 の自動 push が止まる）。読むだけ。
+- API は日本版と同じ契約。有料版（Pro）は 2027-01-16 20:30 まで。無料版（1日100回）に戻ったら日本版と分け合うので、続け方は塩谷さんと相談。
+- Jリーグは 2026年8月から秋春制。API ではそのシーズンが 2027（2026 は2〜6月の特別シーズン）。
+- 作業記録は `docs/worklog.md`。

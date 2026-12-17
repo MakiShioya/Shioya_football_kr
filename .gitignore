@@ -1,0 +1,7 @@
+node_modules/
+data_raw/
+.DS_Store
+*.log
+.venv/
+font_src/*.ttf
+.claude/

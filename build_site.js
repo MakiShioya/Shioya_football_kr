@@ -1,0 +1,445 @@
+// build_site.js
+// 韓国版（海外でプレーする韓国人選手の日程・成績）のページを public/ に作る。API は使わない。
+//   読むもの：data/players_kr.json（名簿）、names_ko.js（ハングル表記）、
+//            日程＝各チームの今季の全試合（日本版の data_raw/fixtures_team か、この韓国版の data_raw/fixtures_team）、
+//            成績＝data/stats/<試合番号>.json（tools/fetch_stats.js）。無い選手は名簿の API 集計（リーグ戦のみ）を出す。
+//   作るもの：public/index.html（어제・오늘・내일の試合と選手一覧）、public/player/index.html、public/player/<slug>/index.html、public/sitemap.xml
+// 使い方：node build_site.js
+
+const fs = require('fs');
+const path = require('path');
+const { TEAM_KO, LEAGUE_KO, PLAYER_KO } = require('./names_ko');
+const C = require('./site_config');
+
+const ROOT = __dirname;
+const PUB = path.join(ROOT, 'public');
+const JP_FIX = path.join(ROOT, '..', 'Shioya_football2', 'data_raw', 'fixtures_team');
+const KR_FIX = path.join(ROOT, 'data_raw', 'fixtures_team');
+const STATS_DIR = path.join(ROOT, 'data', 'stats');
+
+const FINISHED = ['FT', 'AET', 'PEN'];
+const CANCELLED = ['PST', 'CANC', 'ABD', 'AWD', 'WO'];
+const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE'];
+const FRIENDLY_LEAGUES = [667, 10]; // クラブの親善試合・国際親善試合は出さない
+const CALENDAR_LEAGUES = [253, 169, 292]; // 暦年のリーグ（MLS・中国・Kリーグ）。Jリーグは 2026年8月から秋春制
+const WEEK_KO = ['일', '월', '화', '수', '목', '금', '토'];
+const POS_KO = { Goalkeeper: '골키퍼', Defender: '수비수', Midfielder: '미드필더', Attacker: '공격수' };
+
+// ---------- 小さな道具 ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+function kst(iso) {
+    const d = new Date(new Date(iso).getTime() + 9 * 3600e3);
+    const p = n => String(n).padStart(2, '0');
+    return { ymd: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`, md: `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEK_KO[d.getUTCDay()]})`,
+        time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`, year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+const todayKst = kst(new Date().toISOString()).ymd;
+const addDays = (ymd, n) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n)).toISOString().slice(0, 10);
+// ハングル表記の無いチームは英語のまま出し、data/missing_teams.json に書き出す（毎朝のログにも数を出す。2026-12-17〜）
+const MISSING_TEAMS = new Map();
+const teamKo = (id, name) => TEAM_KO[id] || (MISSING_TEAMS.set(id, name), name);
+const leagueKo = (id, name) => LEAGUE_KO[id] || name;
+// URL は「姓-名」のローマ字（API の名前が「Lee Kang-In」の形ならそのまま。「S. Park」のような略記なら姓名の欄から）
+const slugOf = p => (p.apiName.includes('.') ? `${p.lastname}-${p.firstname}` : p.apiName).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function writeIfChanged(file, content) {
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return false;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content, 'utf8');
+    return true;
+}
+
+// ---------- データ ----------
+const players = readJson(path.join(ROOT, 'data', 'players_kr.json')).players.map(p => ({
+    ...p, nameKo: PLAYER_KO[p.id] || p.nameKo || p.apiName, slug: slugOf(p)
+}));
+const playersByTeam = new Map();
+for (const p of players) { if (!playersByTeam.has(p.teamId)) playersByTeam.set(p.teamId, []); playersByTeam.get(p.teamId).push(p); }
+
+// チームの今季の全試合（試合番号で重複を除く）
+// ファイル：<チーム番号>.json（今季）。MLS は来季の日程を <チーム番号>_2027.json にも取る（tools/fetch_schedule.js）
+const fixtures = new Map();
+for (const teamId of playersByTeam.keys()) {
+    const main = [path.join(KR_FIX, `${teamId}.json`), path.join(JP_FIX, `${teamId}.json`)].filter(fs.existsSync)
+        .sort((a, b) => (readJson(b).fetchedAt || '').localeCompare(readJson(a).fetchedAt || ''))[0];
+    if (!main) { console.log(`[Warn] 日程が無いチーム: ${teamId}`); continue; }
+    const extra = fs.existsSync(KR_FIX) ? fs.readdirSync(KR_FIX).filter(f => f.startsWith(`${teamId}_`)).map(f => path.join(KR_FIX, f)) : [];
+    for (const f of [main, ...extra]) for (const x of readJson(f).response || []) {
+        if (FRIENDLY_LEAGUES.includes(x.league.id)) continue;
+        fixtures.set(x.fixture.id, {
+            id: x.fixture.id, utc: x.fixture.date, status: x.fixture.status.short, leagueId: x.league.id, leagueName: x.league.name, round: x.league.round,
+            home: { id: x.teams.home.id, name: x.teams.home.name }, away: { id: x.teams.away.id, name: x.teams.away.name },
+            gh: x.goals.home, ga: x.goals.away, venue: x.fixture.venue && x.fixture.venue.name
+        });
+    }
+}
+
+// 試合ごとの成績（null＝API に選手の成績が無い試合）
+const statsByFixture = new Map();
+if (fs.existsSync(STATS_DIR)) for (const f of fs.readdirSync(STATS_DIR)) { const j = readJson(path.join(STATS_DIR, f)); statsByFixture.set(j.fixtureId, j.noData ? null : j.rows); }
+
+// 選手の成績が出ない大会（終わった試合がすべて「成績なし」だった大会。国内カップ戦の多く）は、日程ごと載せない。
+// 成績が出る大会の中の「成績なし」の試合（EL の予選など）も載せない（2026-12-17 塩谷さん：情報が不完全なものは載せない）
+const compStat = new Map();
+for (const m of fixtures.values()) {
+    if (!FINISHED.includes(m.status) || !statsByFixture.has(m.id)) continue;
+    const c = compStat.get(m.leagueId) || { ok: 0, none: 0 };
+    statsByFixture.get(m.id) === null ? c.none++ : c.ok++;
+    compStat.set(m.leagueId, c);
+}
+const NO_STATS_LEAGUES = [...compStat].filter(([, c]) => c.ok === 0 && c.none > 0).map(([id]) => id);
+const hidden = m => NO_STATS_LEAGUES.includes(m.leagueId) || (FINISHED.includes(m.status) && statsByFixture.get(m.id) === null);
+const allFixtures = [...fixtures.values()].filter(m => !hidden(m)).sort((a, b) => a.utc.localeCompare(b.utc));
+console.log(`[Build] 載せない大会: ${NO_STATS_LEAGUES.map(id => leagueKo(id, id)).join('、') || 'なし'}`);
+const koreanTeamsIn = m => [m.home.id, m.away.id].filter(id => playersByTeam.has(id));
+
+// 選手ごとの今季の期間。秋春のリーグは 2026-27。暦年のリーグ（MLS）は、リーグ戦が最後に終わった年（来季の開幕までは前のシーズンを出す）
+function calendarYear(p) {
+    const done = allFixtures.filter(m => m.leagueId === p.leagueId && FINISHED.includes(m.status) && (m.home.id === p.teamId || m.away.id === p.teamId));
+    return done.length ? kst(done[done.length - 1].utc).year : kst(new Date().toISOString()).year;
+}
+const seasonRange = p => CALENDAR_LEAGUES.includes(p.leagueId) ? [`${calendarYear(p)}-01-01`, `${calendarYear(p)}-12-31`] : ['2026-07-01', '2027-06-30'];
+const seasonLabel = p => CALENDAR_LEAGUES.includes(p.leagueId) ? String(calendarYear(p)) : '2026-27';
+
+function playerData(p) {
+    const [from, to] = seasonRange(p);
+    const mine = allFixtures.filter(m => (m.home.id === p.teamId || m.away.id === p.teamId) && kst(m.utc).ymd >= from && kst(m.utc).ymd <= to);
+    const past = mine.filter(m => FINISHED.includes(m.status)).reverse();
+    // これからの試合は、シーズンをまたいでも出す（MLS の来季の開幕戦など）
+    const upcoming = allFixtures.filter(m => (m.home.id === p.teamId || m.away.id === p.teamId) && !FINISHED.includes(m.status) && !CANCELLED.includes(m.status) && kst(m.utc).ymd >= todayKst);
+    // stat：null＝まだ取っていない、{noData}＝API に成績が無い試合、{minutes:0}＝出場なし
+    const records = past.map(m => ({ m, stat: !statsByFixture.has(m.id) ? null : statsByFixture.get(m.id) === null ? { noData: true, minutes: 0 }
+        : (statsByFixture.get(m.id).find(r => r.playerId === p.id) || { minutes: 0, none: true }) }));
+    const known = records.filter(r => r.stat);
+    const total = { apps: 0, goals: 0, assists: 0, minutes: 0 };
+    for (const r of known) if (r.stat.minutes > 0) { total.apps++; total.goals += r.stat.goals; total.assists += r.stat.assists; total.minutes += r.stat.minutes; }
+    const fromMatches = known.length > 0 && known.length === records.length;
+    const noDataCount = records.filter(r => r.stat && r.stat.noData).length;
+    return { past, upcoming, records, total: fromMatches ? total : { apps: p.apps, goals: p.goals, assists: p.assists }, fromMatches, noDataCount };
+}
+const built = players.map(p => ({ ...p, d: playerData(p) }));
+
+// ---------- 画面の部品 ----------
+const LEAGUE_ORDER_IDS = [39, 140, 78, 135, 61, 2, 40, 79, 94, 88, 144, 179, 119, 207, 218, 203, 253, 307, 98, 99, 169, 305, 301];
+const leagueRank = id => { const i = LEAGUE_ORDER_IDS.indexOf(id); return i < 0 ? 999 : i; };
+const playerLink = (p, up) => `<a href="${up}player/${p.slug}/">${esc(p.nameKo)}</a>`;
+const scoreText = m => FINISHED.includes(m.status) || LIVE.includes(m.status) ? `${m.gh ?? '-'} - ${m.ga ?? '-'}` : (CANCELLED.includes(m.status) ? '연기/취소' : kst(m.utc).time);
+
+function matchCard(m, up, withDate = false) {
+    const t = kst(m.utc);
+    const kr = koreanTeamsIn(m).flatMap(id => playersByTeam.get(id));
+    const live = LIVE.includes(m.status) ? ' <span class="live">경기 중</span>' : '';
+    const statLine = statsByFixture.get(m.id) ? kr.map(p => {
+        const r = statsByFixture.get(m.id).find(x => x.playerId === p.id);
+        if (!r || !r.minutes) return `${esc(p.nameKo)} 미출전`;
+        const bits = [`${r.minutes}분`];
+        if (r.goals) bits.push(`<b class="g">${r.goals}골</b>`);
+        if (r.assists) bits.push(`<b class="a">${r.assists}도움</b>`);
+        if (r.rating) bits.push(`평점 ${parseFloat(r.rating).toFixed(1)}`);
+        return `${esc(p.nameKo)} ${bits.join(' ')}`;
+    }).join(' ／ ') : '';
+    return `
+        <div class="card">
+            <div class="card-head">${withDate ? `${t.year}.${t.md} · ` : ''}${esc(leagueKo(m.leagueId, m.leagueName))}${live}</div>
+            <div class="card-main">
+                <span class="team">${esc(teamKo(m.home.id, m.home.name))}</span>
+                <span class="score">${esc(scoreText(m))}</span>
+                <span class="team">${esc(teamKo(m.away.id, m.away.name))}</span>
+            </div>
+            <div class="card-players">${kr.map(p => playerLink(p, up)).join(' · ')}</div>${statLine ? `
+            <div class="card-stat">${statLine}</div>` : ''}
+        </div>`;
+}
+
+const CSS = `
+:root { --ink:#2b2118; --sub:#6b5a4a; --line:#e2d3bf; --bg:#f7f1e6; --card:#fffdf8; --accent:#9c3d22; --accent2:#1f5f8b; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family: "Gaegu", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; line-height:1.6; word-break:keep-all; }
+a { color:var(--accent2); }
+header.top { background:var(--accent); color:#fff; padding:14px 16px; }
+header.top a { color:#fff; text-decoration:none; }
+header.top .name { font-size:1.15rem; font-weight:800; }
+header.top .brand { font-size:0.8rem; font-weight:600; opacity:0.9; margin-left:6px; border:1px solid rgba(255,255,255,0.7); border-radius:4px; padding:0 5px; vertical-align:2px; }
+header.top .tag { font-size:0.8rem; opacity:0.9; }
+main { width:94%; max-width:640px; margin:0 auto; padding-bottom:40px; }
+h1 { font-size:1.3rem; margin:18px 0 6px; }
+h2 { font-size:1.05rem; margin:22px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--line); }
+.lead { color:var(--sub); font-size:0.9rem; margin:0 0 10px; }
+.crumb { font-size:0.8rem; color:var(--sub); margin-top:10px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
+.card-head { font-size:0.78rem; color:var(--sub); font-weight:700; }
+.card-main { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin:4px 0; font-weight:700; }
+.card-main .team:first-child { text-align:right; }
+.card-main .score { font-size:1.05rem; min-width:64px; text-align:center; color:var(--accent); }
+.card-players { font-size:0.85rem; text-align:center; }
+.card-stat { font-size:0.8rem; color:var(--sub); text-align:center; margin-top:2px; }
+.g { color:#c62828; } .a { color:#2e7d32; }
+.live { background:#c62828; color:#fff; border-radius:4px; padding:0 5px; margin-left:4px; font-size:0.72rem; }
+.empty { color:var(--sub); font-size:0.9rem; padding:8px 0; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+.stats div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 4px; }
+.stats b { display:block; font-size:1.4rem; }
+.stats span { font-size:0.78rem; color:var(--sub); }
+.prof { width:100%; border-collapse:collapse; font-size:0.9rem; background:var(--card); }
+.prof th, .prof td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
+.prof th { width:30%; color:var(--sub); font-weight:600; }
+table.list { width:100%; border-collapse:collapse; font-size:0.85rem; background:var(--card); }
+table.list th { background:var(--accent); color:#fff; padding:5px 4px; font-weight:600; }
+table.list td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; }
+table.list td.l { text-align:left; }
+.group { margin:6px 0 10px; }
+.group h3 { font-size:0.92rem; margin:10px 0 2px; }
+.group a { display:inline-block; margin:2px 10px 2px 0; }
+.note { font-size:0.75rem; color:var(--sub); }
+footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 20px; }
+`;
+
+function shell({ title, description, canonical, up, body, jsonLd }) {
+    return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${canonical}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${canonical}">
+<meta property="og:site_name" content="${esc(C.FULL_NAME)}">
+<meta property="og:locale" content="ko_KR">${jsonLd ? `
+<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
+<link rel="stylesheet" href="${up}style.css">
+</head>
+<body>
+<header class="top"><a href="${up}"><div class="name">${esc(C.SITE_NAME)} <span class="brand">${esc(C.BRAND)}</span></div><div class="tag">${esc(C.TAGLINE)}</div></a></header>
+<main>
+${body}
+<footer><a href="${up}">오늘의 경기</a> ／ <a href="${up}ranking/">활약 순위</a> ／ <a href="${up}player/">선수 목록</a> ／ <a href="${up}about/">이 사이트에 대하여</a><br>경기 시간은 모두 한국 시간(KST)입니다. 데이터: API-Football<br>운영: <a href="https://shioya-soft.com/">Shioya Soft</a></footer>
+</main>
+</body>
+</html>
+`;
+}
+
+// ---------- トップ ----------
+function dayBlock(label, ymd) {
+    const ms = allFixtures.filter(m => kst(m.utc).ymd === ymd);
+    const t = kst(`${ymd}T03:00:00Z`);
+    return `<h2>${label} · ${t.month}월 ${t.day}일(${WEEK_KO[new Date(ymd + 'T00:00:00Z').getUTCDay()]})</h2>
+${ms.length ? ms.map(m => matchCard(m, '')).join('') : '<div class="empty">한국 선수 소속 팀의 경기가 없습니다.</div>'}`;
+}
+function playerGroups(up) {
+    const groups = new Map();
+    for (const p of built.slice().sort((a, b) => leagueRank(a.leagueId) - leagueRank(b.leagueId))) {
+        const k = p.leagueId;
+        if (!groups.has(k)) groups.set(k, { name: leagueKo(p.leagueId, p.league), list: [] });
+        groups.get(k).list.push(p);
+    }
+    return [...groups.values()].map(g => `<div class="group"><h3>${esc(g.name)}</h3>${g.list.map(p => playerLink(p, up)).join('')}</div>`).join('');
+}
+function indexPage() {
+    const body = `
+<h1>해외파 경기 일정 (오늘·내일·어제)</h1>
+<p class="lead">유럽 리그와 MLS에서 뛰는 한국 선수 ${built.length}명의 소속 팀 경기를 한국 시간으로 정리했습니다. 매일 아침 자동으로 업데이트됩니다.</p>
+${dayBlock('오늘', todayKst)}
+${dayBlock('내일', addDays(todayKst, 1))}
+${dayBlock('어제', addDays(todayKst, -1))}
+${closedWeeks.length ? `<h2>지난주 활약 순위 (${weekLabel(closedWeeks[0])})</h2>
+<ol>${rankingOf(closedWeeks[0]).slice(0, 3).map(e => { const p = playerById.get(e.id); return `<li>${playerLink(p, '')} · ${esc(teamKo(p.teamId, p.team))} · 점수 ${e.score.toFixed(2)}${e.goals ? ` · ${e.goals}골` : ''}${e.assists ? ` · ${e.assists}도움` : ''}</li>`; }).join('')}</ol>
+<p class="note"><a href="ranking/">TOP${RANK_SIZE} 전체 보기</a></p>` : ''}
+<h2>선수별 페이지</h2>
+${playerGroups('')}`;
+    return shell({ title: `해외파 경기 일정 | ${C.FULL_NAME}`, description: `손흥민·이강인·김민재 등 해외파 한국 선수 ${built.length}명의 오늘 경기 일정과 결과를 한국 시간으로 확인하세요.`,
+        canonical: `${C.SITE}/`, up: '', body, jsonLd: { '@context': 'https://schema.org', '@type': 'WebSite', name: C.FULL_NAME, alternateName: [C.SITE_NAME, C.BRAND], url: `${C.SITE}/`, inLanguage: 'ko' } });
+}
+
+// ---------- 選手 ----------
+function ageOf(birth) {
+    if (!birth) return '';
+    const [y, m, d] = birth.split('-').map(Number);
+    const [ty, tm, td] = todayKst.split('-').map(Number);
+    return ty - y - ((tm < m || (tm === m && td < d)) ? 1 : 0);
+}
+function recordRow(r, p) {
+    const m = r.m, t = kst(m.utc), home = m.home.id === p.teamId;
+    const opp = home ? teamKo(m.away.id, m.away.name) : teamKo(m.home.id, m.home.name);
+    const my = home ? m.gh : m.ga, op = home ? m.ga : m.gh;
+    const res = my > op ? '승' : my < op ? '패' : '무';
+    let st = '<span class="note">기록 준비 중</span>';
+    if (r.stat && r.stat.noData) st = '<span class="note">기록 없음</span>';
+    else if (r.stat) st = r.stat.minutes > 0 ? `${r.stat.minutes}분${r.stat.goals ? ` <b class="g">${r.stat.goals}골</b>` : ''}${r.stat.assists ? ` <b class="a">${r.stat.assists}도움</b>` : ''}` : '미출전';
+    return `<tr><td>${t.month}/${t.day}</td><td class="l">${esc(opp)} (${home ? '홈' : '원정'})<br><span class="note">${esc(leagueKo(m.leagueId, m.leagueName))}</span></td><td>${res} ${my}-${op}</td><td>${st}</td><td>${r.stat && r.stat.minutes > 0 && parseFloat(r.stat.rating) > 0 ? parseFloat(r.stat.rating).toFixed(1) : "-"}</td></tr>`;
+}
+function playerPage(p) {
+    const d = p.d, team = teamKo(p.teamId, p.team), lg = leagueKo(p.leagueId, p.league);
+    const next = d.upcoming.slice(0, 5);
+    const body = `
+<div class="crumb"><a href="../../">홈</a> › <a href="../">선수 목록</a> › ${esc(p.nameKo)}</div>
+<h1>${esc(p.nameKo)} 경기 일정·기록</h1>
+<p class="lead">${esc(team)}(${esc(lg)}) 소속 ${esc(p.nameKo)} 선수의 다음 경기 일정과 ${seasonLabel(p)} 시즌 기록입니다.</p>
+<table class="prof">
+<tr><th>이름</th><td>${esc(p.nameKo)} (${esc(p.nameEn)})</td></tr>
+<tr><th>소속</th><td>${esc(team)}</td></tr>
+<tr><th>리그</th><td>${esc(lg)}</td></tr>
+<tr><th>포지션</th><td>${esc(POS_KO[p.position] || p.position || '')}</td></tr>
+${p.birth ? `<tr><th>생년월일</th><td>${esc(p.birth.replace(/-/g, '.'))} (만 ${ageOf(p.birth)}세)</td></tr>` : ''}
+</table>
+<h2>${seasonLabel(p)} 시즌 기록</h2>
+<div class="stats"><div><b>${d.total.apps}</b><span>출전</span></div><div><b>${d.total.goals}</b><span>골</span></div><div><b>${d.total.assists}</b><span>도움</span></div></div>
+<p class="note">${d.fromMatches ? '리그·컵 대회 포함, 경기별 기록 합계 (선수 기록이 제공되지 않는 일부 컵 대회는 제외).' : `${esc(lg)} 기록만 (API-Football 집계). 경기별 기록은 준비 중입니다.`}</p>
+<h2>다음 경기</h2>
+${next.length ? next.map(m => matchCard(m, '../../', true)).join('') : '<div class="empty">예정된 경기 정보가 아직 없습니다.</div>'}
+<h2>최근 경기</h2>
+${d.records.length ? `<table class="list"><tr><th>날짜</th><th>상대</th><th>결과</th><th>기록</th><th>평점</th></tr>${d.records.slice(0, 15).map(r => recordRow(r, p)).join('')}</table>` : '<div class="empty">이번 시즌 경기가 아직 없습니다.</div>'}
+<h2>같은 리그의 한국 선수</h2>
+<div class="group">${built.filter(o => o.leagueId === p.leagueId && o.id !== p.id).map(o => playerLink(o, '../../')).join('') || '<span class="note">없음</span>'}</div>`;
+    const url = `${C.SITE}/player/${p.slug}/`;
+    return shell({ title: `${p.nameKo} 경기 일정·기록 (${team}) | ${C.FULL_NAME}`,
+        description: `${p.nameKo}(${team}) 선수의 다음 경기 일정(한국 시간)과 ${seasonLabel(p)} 시즌 출전·골·도움 기록.`,
+        canonical: url, up: '../../', body,
+        jsonLd: { '@context': 'https://schema.org', '@type': 'ProfilePage', url, mainEntity: { '@type': 'Person', name: p.nameKo, alternateName: p.nameEn, nationality: 'KR',
+            affiliation: { '@type': 'SportsTeam', name: team } } } });
+}
+function playerIndexPage() {
+    const rows = built.slice().sort((a, b) => leagueRank(a.leagueId) - leagueRank(b.leagueId))
+        .map(p => `<tr><td class="l">${playerLink(p, '../')}</td><td class="l">${esc(teamKo(p.teamId, p.team))}<br><span class="note">${esc(leagueKo(p.leagueId, p.league))}</span></td><td>${p.d.total.apps}</td><td>${p.d.total.goals}</td><td>${p.d.total.assists}</td></tr>`).join('');
+    const body = `
+<div class="crumb"><a href="../">홈</a> › 선수 목록</div>
+<h1>해외파 한국 선수 목록</h1>
+<p class="lead">유럽 리그와 MLS에서 뛰는 한국 선수 ${built.length}명입니다. 이름을 누르면 경기 일정과 기록을 볼 수 있습니다.</p>
+<p class="note">대상 리그: 잉글랜드(1·2부), 스페인, 독일(1·2부), 포르투갈, 벨기에, 스코틀랜드, 오스트리아, 스위스, 덴마크, 튀르키예, MLS. 선수 기록이 제공되지 않는 일부 컵 대회는 싣지 않습니다.</p>
+<table class="list"><tr><th>선수</th><th>소속</th><th>출전</th><th>골</th><th>도움</th></tr>${rows}</table>`;
+    return shell({ title: `해외파 한국 선수 목록 | ${C.FULL_NAME}`, description: `해외 리그에서 뛰는 한국 선수 ${built.length}명의 소속 팀과 이번 시즌 기록.`, canonical: `${C.SITE}/player/`, up: '../', body });
+}
+
+
+// ---------- 今週の活躍ランキング（TOP10） ----------
+// 2026-12-17 塩谷さん：ベスト11の代わりに TOP10（ポジションの係数を考えずに済む）。リーグの難しさは日本版のように考える。
+// 出場時間の下限は設けない（終盤に入って2点取ったヒーローも選ばれるように。短い出場で点に絡まなければ評価点は7.0前後にとどまる）。
+// 週＝火曜〜月曜（韓国時間）。週末の試合が月曜の朝に終わるので、火曜の朝にその週が締まる。
+// 点数＝試合ごとの「評価点（API-Football の rating）× 大会の係数」。その週で一番良かった試合の点数で並べる（日本版のベスト11と同じ考え方）。
+// 同じ点なら、その週の得点＋アシストの多い順、次に出場時間の長い順。
+const RANK_SIZE = 10;
+// 大会の係数（API のリーグ番号）。日本版 generate_best11.js の LEAGUE_MULTIPLIER と同じ値に、欧州カップ・その他のリーグを足した
+const LEAGUE_MULTIPLIER = {
+    39: 1.10, 140: 1.09, 78: 1.08, 135: 1.07, 61: 1.06, 40: 1.04, 144: 1.03, 94: 1.02, 88: 1.01, 179: 1.00,
+    2: 1.10, 3: 1.05, 848: 1.02,                 // チャンピオンズリーグ・ヨーロッパリーグ・カンファレンスリーグ
+    79: 1.02, 203: 1.02, 218: 1.00, 207: 1.00, 119: 1.00, 253: 1.00, // ドイツ2部・トルコ・オーストリア・スイス・デンマーク・MLS
+};
+const OTHER_MULTIPLIER = 0.95; // 国内カップ戦など（日本版で係数の無い大会と同じ）
+const multOf = leagueId => LEAGUE_MULTIPLIER[leagueId] ?? OTHER_MULTIPLIER;
+const weekStartOf = ymd => { const d = new Date(ymd + 'T00:00:00Z'); return addDays(ymd, -((d.getUTCDay() + 5) % 7)); }; // 火曜
+const playerById = new Map(built.map(p => [p.id, p]));
+const weeks = new Map(); // 火曜の日付 → Map(選手番号 → 集計)
+for (const m of allFixtures) {
+    if (!FINISHED.includes(m.status) || !statsByFixture.get(m.id)) continue;
+    const day = kst(m.utc).ymd, wk = weekStartOf(day);
+    if (!weeks.has(wk)) weeks.set(wk, new Map());
+    for (const r of statsByFixture.get(m.id)) {
+        if (!playerById.has(r.playerId) || !(r.minutes > 0)) continue;
+        const w = weeks.get(wk);
+        const e = w.get(r.playerId) || { id: r.playerId, minutes: 0, goals: 0, assists: 0, score: 0, best: null, games: [] };
+        e.minutes += r.minutes; e.goals += r.goals; e.assists += r.assists;
+        const rt = parseFloat(r.rating);
+        const sc = rt > 0 ? rt * multOf(m.leagueId) : 0;
+        if (sc > e.score) { e.score = sc; e.best = m.id; }
+        e.games.push({ m, r, sc });
+        w.set(r.playerId, e);
+    }
+}
+function rankingOf(wk) {
+    const list = [...(weeks.get(wk) || new Map()).values()].filter(e => e.score > 0);
+    list.sort((a, b) => (b.score - a.score) || ((b.goals + b.assists) - (a.goals + a.assists)) || (b.minutes - a.minutes));
+    return list.slice(0, RANK_SIZE);
+}
+// 締まった週（月曜まで終わった週）だけ。今日が火曜なら先週まで
+const thisWeek = weekStartOf(todayKst);
+const closedWeeks = [...weeks.keys()].filter(wk => wk < thisWeek && rankingOf(wk).length >= 5).sort().reverse(); // 5人未満の週（シーズン前など）は出さない
+const weekLabel = wk => { const a = kst(wk + 'T03:00:00Z'), b = kst(addDays(wk, 6) + 'T03:00:00Z'); return `${a.month}월 ${a.day}일~${b.month}월 ${b.day}일`; };
+function gameLine(g, p) {
+    const m = g.m, home = m.home.id === p.teamId;
+    const opp = home ? teamKo(m.away.id, m.away.name) : teamKo(m.home.id, m.home.name);
+    const bits = [`${g.r.minutes}분`];
+    if (g.r.goals) bits.push(`<b class="g">${g.r.goals}골</b>`);
+    if (g.r.assists) bits.push(`<b class="a">${g.r.assists}도움</b>`);
+    if (parseFloat(g.r.rating) > 0) bits.push(`평점 ${parseFloat(g.r.rating).toFixed(1)} × ${multOf(m.leagueId).toFixed(2)} = ${g.sc.toFixed(2)}`);
+    return `${g.best ? '★ ' : ''}vs ${esc(opp)} (${esc(leagueKo(m.leagueId, m.leagueName))}) ${bits.join(' ')}`;
+}
+function rankingPage(wk, up, isLatest) {
+    const list = rankingOf(wk);
+    const rows = list.map((e, i) => {
+        const p = playerById.get(e.id);
+        return `<tr><td><b>${i + 1}</b></td><td class="l">${playerLink(p, up)}<br><span class="note">${esc(teamKo(p.teamId, p.team))}</span></td><td><b>${e.score.toFixed(2)}</b></td><td>${e.goals}</td><td>${e.assists}</td><td>${e.minutes}분</td></tr>
+<tr><td></td><td class="l note" colspan="5">${e.games.map(g => gameLine({ ...g, best: e.games.length > 1 && g.m.id === e.best }, p)).join('<br>')}</td></tr>`;
+    }).join('');
+    const idx = closedWeeks.indexOf(wk);
+    const prev = closedWeeks[idx + 1], next = closedWeeks[idx - 1];
+    const nav = `<p class="note">${prev ? `<a href="${up}ranking/${prev}/">← ${weekLabel(prev)}</a>` : ''}${prev && next ? ' ／ ' : ''}${next ? `<a href="${up}ranking/${next}/">${weekLabel(next)} →</a>` : ''}</p>`;
+    const top = list[0] ? playerById.get(list[0].id) : null;
+    const body = `
+<div class="crumb"><a href="${up}">홈</a> › ${isLatest ? '활약 순위' : `<a href="${up}ranking/">활약 순위</a> › ${weekLabel(wk)}`}</div>
+<h1>해외파 활약 순위 TOP${RANK_SIZE} (${weekLabel(wk)})</h1>
+<p class="lead">${weekLabel(wk)}(화~월) 경기에서 활약한 해외파 한국 선수 순위입니다.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
+<table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>골</th><th>도움</th><th>출전</th></tr>${rows}</table>
+<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 주에 가장 좋았던 경기의 점수로 순위를 매깁니다(★). 출전 시간 제한은 없습니다. 같은 점수면 골+도움, 출전 시간 순. 매주 화요일 아침에 업데이트됩니다.</p>
+<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, EFL 챔피언십 1.04, 벨기에 1.03, 포르투갈·2. 분데스리가·튀르키예·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크·MLS 1.00, 컵 대회 등 0.95.</p>
+${nav}
+<h2>지난 순위</h2>
+<div class="group">${closedWeeks.map(w => `<a href="${up}ranking/${w}/">${weekLabel(w)}</a>`).join('')}</div>`;
+    const url = isLatest ? `${C.SITE}/ranking/` : `${C.SITE}/ranking/${wk}/`;
+    return shell({ title: `해외파 활약 순위 TOP${RANK_SIZE} (${weekLabel(wk)}) | ${C.FULL_NAME}`,
+        description: `${weekLabel(wk)} 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점·골·도움으로 정리했습니다.`, canonical: url, up, body });
+}
+
+// ---------- 書き出し ----------
+let changed = 0;
+// 手書き風フォント Gaegu の @font-face（tools/build_font_slices.py が作る。字ごとに分けたファイルを、使う字の分だけ読み込む）
+const FONT_FACES = fs.existsSync(path.join(ROOT, 'data', 'font_faces.css')) ? fs.readFileSync(path.join(ROOT, 'data', 'font_faces.css'), 'utf8') : '';
+changed += writeIfChanged(path.join(PUB, 'style.css'), FONT_FACES + CSS.trimStart());
+changed += writeIfChanged(path.join(PUB, 'index.html'), indexPage());
+changed += writeIfChanged(path.join(PUB, 'player', 'index.html'), playerIndexPage());
+if (closedWeeks.length) {
+    changed += writeIfChanged(path.join(PUB, 'ranking', 'index.html'), rankingPage(closedWeeks[0], '../', true));
+    for (const wk of closedWeeks) changed += writeIfChanged(path.join(PUB, 'ranking', wk, 'index.html'), rankingPage(wk, '../../', false));
+    for (const dir of fs.readdirSync(path.join(PUB, 'ranking'))) {
+        const full = path.join(PUB, 'ranking', dir);
+        if (fs.statSync(full).isDirectory() && !closedWeeks.includes(dir)) { fs.rmSync(full, { recursive: true }); changed++; }
+    }
+}
+for (const p of built) changed += writeIfChanged(path.join(PUB, 'player', p.slug, 'index.html'), playerPage(p));
+// 名簿から外れた選手のページを消す
+const keep = new Set(built.map(p => p.slug));
+for (const dir of fs.readdirSync(path.join(PUB, 'player'))) {
+    const full = path.join(PUB, 'player', dir);
+    if (fs.statSync(full).isDirectory() && !keep.has(dir)) { fs.rmSync(full, { recursive: true }); changed++; }
+}
+// 「이 사이트에 대하여」（運営者・データの出どころ。2026-12-17〜）
+function aboutPage() {
+    const body = `<p class="crumb"><a href="../">홈</a> › 이 사이트에 대하여</p>
+<h1>이 사이트에 대하여</h1>
+<h2>어떤 사이트인가요</h2>
+<p>${esc(C.FULL_NAME)}은 유럽 리그와 MLS에서 뛰는 한국 선수 ${players.length}명의 경기 일정과 기록을 한국 시간으로 정리한 사이트입니다. 매일 아침 자동으로 업데이트됩니다.</p>
+<p>오늘·내일·어제 경기는 <a href="../">홈</a>에서, 선수별 일정과 시즌 기록은 <a href="../player/">선수 목록</a>에서, 주간 활약 순위는 <a href="../ranking/">활약 순위</a>에서 볼 수 있습니다.</p>
+<h2>데이터 출처와 주의 사항</h2>
+<p>경기 일정·결과·선수 기록은 축구 데이터 서비스 API-Football(API-Sports)에서 가져옵니다. 평점도 이 서비스의 수치입니다. 데이터 사정으로 일부 경기 기록이 빠지거나, 다른 사이트와 숫자가 다를 수 있습니다.</p>
+<p>활약 순위는 경기 평점에 리그·대회별 계수를 곱해 계산합니다. 자세한 기준은 <a href="../ranking/">활약 순위</a> 페이지에 적어 두었습니다.</p>
+<h2>운영자 · 문의</h2>
+<p>운영: <a href="https://shioya-soft.com/">Shioya Soft</a> (개인이 운영하는 사이트입니다)<br>문의: <a href="https://shioya-soft.com/support/">Shioya Soft 지원 페이지</a></p>`;
+    return shell({ title: `이 사이트에 대하여 | ${C.FULL_NAME}`, description: `${C.FULL_NAME}의 운영자, 데이터 출처, 활약 순위 계산 방법을 소개합니다.`,
+        canonical: `${C.SITE}/about/`, up: '../', body,
+        jsonLd: { '@context': 'https://schema.org', '@type': 'AboutPage', name: '이 사이트에 대하여', url: `${C.SITE}/about/`, inLanguage: 'ko',
+            publisher: { '@type': 'Organization', name: 'Shioya Soft', url: 'https://shioya-soft.com/' } } });
+}
+fs.mkdirSync(path.join(PUB, 'about'), { recursive: true });
+changed += writeIfChanged(path.join(PUB, 'about', 'index.html'), aboutPage());
+// 公開用：独自ドメイン（GitHub Pages が読む）と robots.txt
+changed += writeIfChanged(path.join(PUB, 'CNAME'), new URL(C.SITE).host + '\n');
+changed += writeIfChanged(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.SITE}/sitemap.xml\n`);
+
+const urls = [`${C.SITE}/`, `${C.SITE}/player/`, `${C.SITE}/ranking/`, `${C.SITE}/about/`, ...closedWeeks.map(w => `${C.SITE}/ranking/${w}/`), ...built.map(p => `${C.SITE}/player/${p.slug}/`)];
+changed += writeIfChanged(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+console.log(`[Build] 選手 ${built.length}人、試合 ${allFixtures.length}件、成績のある試合 ${statsByFixture.size}件。変わったファイル ${changed}`);
+fs.writeFileSync(path.join(ROOT, 'data', 'missing_teams.json'), JSON.stringify(Object.fromEntries([...MISSING_TEAMS].sort((a, b) => a[0] - b[0])), null, 1), 'utf8');
+if (MISSING_TEAMS.size) console.log(`[Names] ハングル表記の無いチーム ${MISSING_TEAMS.size}（data/missing_teams.json）`);
