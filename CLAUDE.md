@@ -1,7 +1,7 @@
 # 韓国版しおやフットボール（Shioya_football_kr）— Claude 用の地図
 
-海外でプレーする韓国人サッカー選手の試合日程・成績を韓国語で見せる Web サイト（2026-12-17 開始・試作段階）。対象は欧州のリーグと MLS（29人。J1・中国などは無料版に戻った後に続けられないため外した）。
-公開先は `kr.shioya-soft.com`（予定。まだ公開していない）。サイト名は「해외파 일정 · 소금풋볼」（仮決定。`site_config.js`）。
+海外でプレーする韓国人サッカー選手の試合日程・成績を韓国語で見せる Web サイト（2026-12-17 開始・同日公開）。対象は欧州のリーグと MLS（29人。J1・中国などは無料版に戻った後に続けられないため外した）。
+公開先は https://kr.shioya-soft.com/（公開リポジトリ MakiShioya/Shioya_football_kr → GitHub Actions → GitHub Pages。DNS は Cloudflare の CNAME kr → makishioya.github.io、DNS のみ。Search Console は shioya-soft.com のドメイン単位の登録に含まれる。NAVER Search Advisor にも登録済み）。広告はまだ載せていない。サイト名は「해외파 일정 · 소금풋볼」（仮決定。`site_config.js`）。
 日本版（`/Users/makishioya/Shioya_football2`）とは別のフォルダ・別のリポジトリ。移籍情報・配信情報のような手で追うものは作らない方針。
 
 ## データの流れ
@@ -28,7 +28,7 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 | `tools/api.js` | API を呼ぶ部品。キーは環境変数 `API_SPORTS_KEY`（`~/.config/shioya_football/api_sports.env` を読み込む。中身は表示しない） |
 | `data_raw/` | API の返事（git 管理外・非公開） |
 | `tools/build_font_slices.py` | 手書き風のハングルフォント Gaegu（OFL。元は `font_src/`、ttf は git 管理外）を `public/font/split/gaegu-<400|700>.<番号>.woff2` に分け、`data/font_faces.css`（build_site.js が style.css の先頭に入れる）を作る。Gaegu のハングルは 2,350字（よく使う字の全部）で、全部どこかのファイルに入るので、選手が増えても作り直さなくてよい。実行は `.venv/bin/python tools/build_font_slices.py`（.venv に fonttools・brotli） |
-| `daily_update.sh` | 毎朝の更新（日本版の 09:01 の更新が終わるのを最大40分待つ → 日程 → 成績（30日前〜昨日、1回最大40回。無料版では8回・10回は残す。取れない分は次の朝）→ ページ生成）。ログ `daily_update.log`。まだ commit・push しない |
+| `daily_update.sh` | 毎朝の更新（日本版の 09:01 の更新が終わるのを最大40分待つ → 日程 → 成績（30日前〜昨日、1回最大40回。無料版では8回・10回は残す。取れない分は次の朝）→ ページ生成 → public と data を commit・pull --rebase・push）。ログ `daily_update.log`。**追跡ファイルに未コミットの変更を残すと pull --rebase が止まり、公開が止まる** |
 | `tools/launchd/com.shioyasoft.football-kr.update.plist` | 毎朝 09:30 に daily_update.sh を動かす launchd の設定（~/Library/LaunchAgents に入れて使う） |
 
 ## 手元での確認
