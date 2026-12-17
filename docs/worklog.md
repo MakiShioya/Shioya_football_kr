@@ -149,3 +149,8 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 5. 入れるファイルの確認：約980件（data/stats 881、public 約75、ほかスクリプトと docs）。API キーの文字列そのものでファイルを探して、どこにも無いことを確認（ファイル名だけ出す形で、キーは表示していない）。data_raw・font_src の ttf・.venv・.claude・ログは .gitignore で外す。
 6. 塩谷さんの了承を得て、最初の commit（c40ec89）→ `gh repo create MakiShioya/Shioya_football_kr --public --source . --remote origin` → `gh api -X POST repos/…/pages -f build_type=workflow`（Actions で公開する設定）→ push → `gh api -X PUT repos/…/pages -f cname=kr.shioya-soft.com`（Actions で公開するときは CNAME ファイルではなく、この設定で独自ドメインを決める）。公開の Actions は23秒で成功。
 7. 残り：Cloudflare に `kr` の CNAME（makishioya.github.io）を塩谷さんが足す → GitHub が HTTPS の証明書を作る → 表示の確認 → Search Console。
+8. 塩谷さんが Cloudflare に `kr` の CNAME（makishioya.github.io、DNS のみ）を追加 → すぐ名前が引けて、http で全ページ 200。
+9. HTTPS の証明書が30分たっても作られなかった（https_certificate が null のまま。再公開しても同じ）。→ 独自ドメインを一度外して（`-F cname=null`）付け直すと、1分で「approved」になった。続けて `-F https_enforced=true`。https://kr.shioya-soft.com/ で表示を確認。**公開完了（2026-12-17 14:40ごろ）**。
+
+### 学んだこと
+- GitHub Pages の証明書が作られないときは、DNS を足したあとに独自ドメインの設定を外して付け直すと、すぐに作られる（DNS より先に独自ドメインを設定していたため、最初の確認が失敗したままになっていたと考えられる）。次からは「DNS を足す → そのあと独自ドメインを設定」の順にする。
