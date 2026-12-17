@@ -160,6 +160,10 @@ const ZONE_KO = { 'CL出場圏': '챔피언스리그 진출권', 'CL予選出場
 const ADJUST_KO = { 41: '사우샘프턴: 징계로 승점 4점 감점', 863: '유베 스타비아: 징계로 승점 4점 감점', 554: '안데를레흐트: 12월 1일 판정으로 승점 1점 취소' };
 const stCodes = ST_ORDER.filter(c => STND[c] && STCFG.STANDINGS[c] && STND[c].rows.some(r => playersByTeam.has(r.id)));
 const stName = c => leagueKo(STCFG.STANDINGS[c].id, c);
+// 順位表のボタンの名前（2026-12-18 塩谷さん：5大リーグ以外は知名度が低いので「国名＋N부」、欧州カップは CL・EL・ECL。見出しは正式名。日本版の STANDINGS_BUTTON と同じ考え方）
+const ST_BUTTON = { ELC: '잉글랜드 2부', BL2: '독일 2부', PPL: '포르투갈 1부', DED: '네덜란드 1부', BSA: '벨기에 1부', SPL: '스코틀랜드 1부',
+    DSL: '덴마크 1부', SSL: '스위스 1부', ABL: '오스트리아 1부', CL: 'CL', EL: 'EL', ECL: 'ECL' };
+const stButton = c => ST_BUTTON[c] || stName(c);
 const stZone = (c, rank) => (STCFG.STANDINGS[c].zones || []).find(z => rank >= z[0] && rank <= z[1]);
 // その大会での、チームの今の順位（選手ページに出す）
 function rankOf(teamId) {
@@ -405,7 +409,6 @@ function playerGroups(up) {
 function indexPage() {
     const body = `
 <h1>해외파 경기 일정 (오늘·내일·어제)</h1>
-<p class="lead">유럽 리그와 MLS에서 뛰는 한국 선수 ${built.length}명의 소속 팀 경기를 한국 시간으로 정리했습니다. 매일 아침 자동으로 업데이트됩니다.</p>
 ${dayBlock('오늘', todayKst)}
 ${dayBlock('내일', addDays(todayKst, 1))}
 ${dayBlock('어제', addDays(todayKst, -1))}
@@ -441,7 +444,6 @@ function playerPage(p) {
     const body = `
 <div class="crumb"><a href="../../">홈</a> › <a href="../">선수 목록</a> › ${esc(p.nameKo)}</div>
 <h1>${esc(p.nameKo)} 경기 일정·기록</h1>
-<p class="lead">${esc(team)}(${esc(lg)}) 소속 ${esc(p.nameKo)} 선수의 다음 경기 일정과 ${seasonLabel(p)} 시즌 기록입니다.</p>
 <table class="prof">
 <tr><th>이름</th><td>${esc(p.nameKo)} (${esc(p.nameEn)})</td></tr>
 <tr><th>소속</th><td>${esc(team)}</td></tr>
@@ -451,7 +453,7 @@ ${p.birth ? `<tr><th>생년월일</th><td>${esc(p.birth.replace(/-/g, '.'))} (�
 </table>
 <h2>${seasonLabel(p)} 시즌 기록</h2>
 <div class="stats"><div><b>${d.total.apps}</b><span>출전</span></div><div><b>${d.total.goals}</b><span>골</span></div><div><b>${d.total.assists}</b><span>도움</span></div></div>
-<p class="note">${d.fromMatches ? '리그·컵 대회 포함, 경기별 기록 합계 (선수 기록이 제공되지 않는 일부 컵 대회는 제외).' : `${esc(lg)} 기록만 (API-Football 집계). 경기별 기록은 준비 중입니다.`}</p>
+<p class="note">${d.fromMatches ? '리그·컵 대회 합계.' : `${esc(lg)} 기록만 (API-Football 집계). 경기별 기록은 준비 중입니다.`}</p>
 ${rankSummary(p)}
 <h2>다음 경기</h2>
 ${next.length ? next.map(m => matchCard(m, '../../', true)).join('') : '<div class="empty">예정된 경기 정보가 아직 없습니다.</div>'}
@@ -472,8 +474,6 @@ function playerIndexPage() {
     const body = `
 <div class="crumb"><a href="../">홈</a> › 선수 목록</div>
 <h1>해외파 한국 선수 목록</h1>
-<p class="lead">유럽 리그와 MLS에서 뛰는 한국 선수 ${built.length}명입니다. 이름을 누르면 경기 일정과 기록을 볼 수 있습니다.</p>
-<p class="note">대상 리그: 잉글랜드(1·2부), 스페인, 독일(1·2부), 포르투갈, 벨기에, 스코틀랜드, 오스트리아, 스위스, 덴마크, 튀르키예, MLS. 선수 기록이 제공되지 않는 일부 컵 대회는 싣지 않습니다.</p>
 <table class="list"><tr><th>선수</th><th>소속</th><th>출전</th><th>골</th><th>도움</th></tr>${rows}</table>`;
     return shell({ title: `해외파 한국 선수 목록 | ${C.FULL_NAME}`, description: `해외 리그에서 뛰는 한국 선수 ${built.length}명의 소속 팀과 이번 시즌 기록.`, canonical: `${C.SITE}/player/`, up: '../', body });
 }
@@ -546,10 +546,9 @@ function rankingPage(wk, up, isLatest) {
 <div class="crumb"><a href="${up}">홈</a> › ${isLatest ? '활약 순위' : `<a href="${up}ranking/">활약 순위</a> › ${weekLabel(wk)}`}</div>
 ${rankTabs(up, 'week')}
 <h1>해외파 활약 순위 TOP${RANK_SIZE} (${weekLabel(wk)})</h1>
-<p class="lead">${weekLabel(wk)}(화~월) 경기에서 활약한 해외파 한국 선수 순위입니다.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
 <table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>골</th><th>도움</th><th>출전</th></tr>${rows}</table>
-<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 주에 가장 좋았던 경기의 점수로 순위를 매깁니다(★). 출전 시간 제한은 없습니다. 같은 점수면 골+도움, 출전 시간 순. 매주 화요일 아침에 업데이트됩니다. 주간 순위는 ${firstWeekLabel()} 주부터 집계하고 있습니다.</p>
-<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, EFL 챔피언십 1.04, 벨기에 1.03, 포르투갈·2. 분데스리가·튀르키예·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크·MLS 1.00, 컵 대회 등 0.95.</p>
+<p class="note">점수 = 평점(API-Football) × 대회 계수. 그 주 가장 좋았던 경기(★)의 점수로 순위를 매깁니다.</p>
+<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, 잉글랜드 2부 1.04, 벨기에 1부 1.03, 포르투갈 1부·독일 2부·튀르키예 1부·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크 1부·MLS 1.00, 컵 대회 등 0.95.</p>
 ${nav}
 <h2>지난 순위</h2>
 <div class="group">${closedWeeks.map(w => `<a href="${up}ranking/${w}/">${weekLabel(w)}</a>`).join('')}</div>`;
@@ -600,7 +599,7 @@ const seasonNeed = p => Math.max(1, Math.ceil(teamGamesInSeason(p.teamId) / 2));
 
 const rankTabs = (up, cur) => `<p class="tabs">${[['week', '주간', 'ranking/'], ['month', '월간', 'ranking/month/'], ['season', '시즌', 'ranking/season/']]
     .map(([k, label, href]) => k === cur ? `<b>${label}</b>` : `<a href="${up}${href}">${label}</a>`).join('')}</p>`;
-const MULT_NOTE = `<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, EFL 챔피언십 1.04, 벨기에 1.03, 포르투갈·2. 분데스리가·튀르키예·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크·MLS 1.00, 컵 대회 등 0.95.</p>`;
+const MULT_NOTE = `<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, 잉글랜드 2부 1.04, 벨기에 1부 1.03, 포르투갈 1부·독일 2부·튀르키예 1부·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크 1부·MLS 1.00, 컵 대회 등 0.95.</p>`;
 function periodTable(list, up) {
     return `<table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>경기</th><th>골</th><th>도움</th></tr>${list.map((e, i) => {
         const p = playerById.get(e.id);
@@ -618,9 +617,8 @@ function monthPage(ym, up, isLatest) {
 <div class="crumb"><a href="${up}">홈</a> › <a href="${up}ranking/">활약 순위</a> › ${isLatest ? '월간' : `<a href="${up}ranking/month/">월간</a> › ${monthLabel(ym)}`}</div>
 ${rankTabs(up, 'month')}
 <h1>해외파 월간 활약 순위 (${monthLabel(ym)})</h1>
-<p class="lead">${monthLabel(ym)} 경기에서 활약한 해외파 한국 선수 순위입니다${ongoing ? '(어제 경기까지의 중간 집계)' : ''}.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
-${periodTable(list, up)}
-<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 달에 평점이 있는 경기의 평균으로 순위를 매깁니다. ${MONTH_MIN}경기 미만이면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ ${MONTH_MIN})을 곱합니다. 출전 시간 제한은 없습니다. 매일 아침 업데이트됩니다. 월간 순위는 ${monthLabel(months[months.length - 1])}부터 집계하고 있습니다.</p>
+${ongoing ? '<p class="lead">어제 경기까지의 중간 집계입니다.</p>\n' : ''}${periodTable(list, up)}
+<p class="note">점수 = 평점(API-Football) × 대회 계수의 평균. ${MONTH_MIN}경기 미만이면 보정(0.8 + 0.2 × 출전 경기 ÷ ${MONTH_MIN})을 곱합니다.</p>
 ${MULT_NOTE}
 ${nav}
 <h2>지난 순위</h2>
@@ -635,9 +633,8 @@ function seasonPage(up) {
 <div class="crumb"><a href="${up}">홈</a> › <a href="${up}ranking/">활약 순위</a> › 시즌</div>
 ${rankTabs(up, 'season')}
 <h1>해외파 시즌 활약 순위 (${SEASON_LABEL} 시즌)</h1>
-<p class="lead">${SEASON_LABEL} 시즌(2026년 7월~) 해외파 한국 선수의 활약 순위입니다(어제 경기까지).${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
 ${periodTable(list, up)}
-<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 시즌 동안 평점이 있는 경기의 평균으로 순위를 매깁니다. 소속 팀 경기 수의 절반에 못 미치면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ 기준)을 곱합니다. 출전 시간 제한은 없습니다. MLS 선수도 2026년 7월 이후 경기로 계산합니다. 매일 아침 업데이트됩니다. 시즌 순위는 2026-27 시즌부터 집계하고 있습니다.</p>
+<p class="note">점수 = 평점(API-Football) × 대회 계수의 평균(2026년 7월 이후 경기). 소속 팀 경기 수의 절반에 못 미치면 보정(0.8 + 0.2 × 출전 경기 ÷ 기준)을 곱합니다.</p>
 ${MULT_NOTE}`;
     return shell({ title: `해외파 시즌 활약 순위 (${SEASON_LABEL}) | ${C.FULL_NAME}`,
         description: `${SEASON_LABEL} 시즌 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점 평균·골·도움으로 정리했습니다.`, canonical: `${C.SITE}/ranking/season/`, up, body });
@@ -660,7 +657,7 @@ function rankSummary(p) {
 <tr><th>주간 1위 (누적)</th><td><b>${weekWins.length}회</b>${links(weekWins, wk => `ranking/${wk}/`, wk => `${+wk.slice(0, 4)}년 ${weekLabel(wk)}`)}</td></tr>
 <tr><th>월간 1위 (누적)</th><td><b>${monthWins.length}회</b>${links(monthWins, ym => `ranking/month/${ym}/`, monthLabel)}</td></tr>
 </table>
-<p class="note">주간·월간 1위 횟수는 시즌 구분 없이 누적입니다. 주간은 ${firstWeekLabel()} 주부터, 월간은 ${firstMonthLabel()}부터 집계했습니다(월간은 끝난 달만).</p>`;
+<p class="note">주간은 ${firstWeekLabel()} 주부터, 월간은 ${firstMonthLabel()}부터 누적.</p>`;
 }
 
 // ---------- 書き出し ----------
@@ -753,10 +750,6 @@ changed += writeIfChanged(path.join(PUB, 'ga.js'), `// ga.js：アクセス解�
 function standingsPage() {
     const formKo = f => f.map(x => x === 'W' ? '<b class="fw">승</b>' : x === 'D' ? '<b class="fd">무</b>' : '<b class="fl">패</b>').join('');
     const move = r => !r.prev || r.prev === r.rank ? '' : r.prev > r.rank ? `<span class="mu">↑${r.prev - r.rank}</span>` : `<span class="md">↓${r.rank - r.prev}</span>`;
-    const last = stCodes.map(c => STND[c].last).sort().pop();
-    const lastT = kst(keve(last).ymd + 'T03:00:00Z');
-    const krClubs = stCodes.flatMap(c => STND[c].rows.filter(r => playersByTeam.has(r.id)).map(r => ({ c, r })));
-    const firsts = krClubs.filter(x => x.r.rank === 1 && !['CL', 'EL', 'ECL'].includes(x.c));
     const card = (c, i) => {
         const S = STND[c], zs = [...new Map((STCFG.STANDINGS[c].zones || []).map(z => [z[2], z])).values()];
         const adj = S.rows.filter(r => r.adjust && ADJUST_KO[r.id]).map(r => ADJUST_KO[r.id]);
@@ -765,8 +758,8 @@ function standingsPage() {
             return `<tr${ps.length ? ' class="kr"' : ''}><td class="rk${z ? ` z-${z[2]}` : ''}">${r.rank}${move(r)}</td><td class="l">${esc(teamKo(r.id, r.team))}${ps.length ? `<br>${ps.map(p => `<a href="../player/${p.slug}/">${esc(p.nameKo)}</a>`).join('·')}` : ''}</td><td>${r.p}</td><td><b>${r.pts}</b>${r.adjust ? '※' : ''}</td><td>${r.w}-${r.d}-${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td class="fm">${formKo(r.form)}</td></tr>`;
         }).join('\n');
         return `<section class="stl" id="${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? ' hidden' : ''}>
-<h2>${esc(stName(c))} 순위표</h2>
-<p class="note">한국 시간 ${kst(keve(S.last).ymd + 'T03:00:00Z').month}월 ${kst(keve(S.last).ymd + 'T03:00:00Z').day}일 경기까지. 클럽 이름 앞에 네모 표시가 있는 줄이 한국 선수 소속 클럽입니다.</p>
+<h2>${esc(stName(c))}</h2>
+<p class="note">${esc(stName(c))}에는 현재 한국 선수가 뛰는 클럽이 ${new Set(S.rows.filter(r => playersByTeam.has(r.id)).map(r => r.id)).size}곳 있습니다.</p>
 <div class="tw"><table class="list st"><tr><th>순위</th><th>클럽</th><th>경기</th><th>승점</th><th>승-무-패</th><th>득실</th><th>최근 5경기</th></tr>
 ${rows}
 </table></div>
@@ -774,11 +767,10 @@ ${rows}
 </section>`;
     };
     const body = `<p class="crumb"><a href="../">홈</a> › 순위표</p>
-<h1>해외 축구 순위표 (${SEASON_LABEL})</h1>
-<p class="lead">한국 선수가 뛰는 리그와 UEFA 대회의 순위표입니다(한국 시간 ${lastT.month}월 ${lastT.day}일 경기까지). 아래에서 리그를 고르면 전체 클럽의 순위를 볼 수 있고, 한국 선수 소속 클럽(${new Set(krClubs.map(x => x.r.id)).size}곳)은 클럽 이름 앞에 네모로 표시했습니다.${firsts.length ? ` 지금 1위인 소속 클럽은 ${firsts.map(x => `${teamKo(x.r.id, x.r.team)}(${(playersByTeam.get(x.r.id) || []).map(p => p.nameKo).join('·')})`).join(', ')}입니다.` : ''} 매일 아침 업데이트.</p>
-<div class="stbar">${stCodes.map((c, i) => `<a href="#${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? '' : ' class="on"'}>${esc(stName(c))}</a>`).join('')}</div>
+<h1>해외 축구 순위표</h1>
+<div class="stbar">${stCodes.map((c, i) => `<a href="#${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? '' : ' class="on"'}>${esc(stButton(c))}</a>`).join('')}</div>
 ${stCodes.map(card).join('\n')}
-<p class="note">순위·승점은 API-Football의 경기 결과를 바탕으로 이 사이트에서 계산했습니다. 승-무-패의 최근 5경기는 오른쪽이 가장 최근 경기, ↑↓는 1주일 전 순위와의 차이입니다. 출전권·강등 범위는 참고용이며, 컵 대회 결과 등에 따라 달라질 수 있습니다.</p>
+<p class="note">최근 5경기는 오른쪽이 가장 최근, ↑↓는 1주일 전 순위와의 차이입니다. 순위는 API-Football의 경기 결과로 이 사이트에서 계산했습니다.</p>
 <script>
 (function () {
     var tabs = document.querySelectorAll('.stbar a'), cards = document.querySelectorAll('.stl');
