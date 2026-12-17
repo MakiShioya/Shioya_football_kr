@@ -23,7 +23,7 @@
     var SITE_INDEX = [
         ['경기', [['/', '오늘의 경기'], ['/standings/', '순위표']]],
         ['선수', [['/player/', '선수 목록'], ['/ranking/', '주간 활약 순위'], ['/ranking/month/', '월간 순위'], ['/ranking/season/', '시즌 순위']]],
-        ['기타', [['/about/', '이 사이트에 대하여'], ['/privacy/', '개인정보처리방침']]]
+        ['기타', [['/about/', '이 사이트에 대하여'], ['/privacy/', '개인정보처리방침'], ['/terms/', '이용약관']]]
     ];
     function samePage(a, b) {
         var norm = function (p) { return p.replace(/_web\.html$/, '.html').replace(/\/index\.html$/, '/'); };
