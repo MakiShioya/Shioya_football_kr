@@ -156,3 +156,5 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 - GitHub Pages の証明書が作られないときは、DNS を足したあとに独自ドメインの設定を外して付け直すと、すぐに作られる（DNS より先に独自ドメインを設定していたため、最初の確認が失敗したままになっていたと考えられる）。次からは「DNS を足す → そのあと独自ドメインを設定」の順にする。
 10. Search Console：shioya-soft.com はドメイン単位ですでに登録済み（Cloudflare の TXT の google-site-verification）だったので、新しい登録はいらなかった。塩谷さんがそこで https://kr.shioya-soft.com/sitemap.xml を送信し、トップの URL 検査でインデックス登録をリクエスト（2026-12-17）。
 - 次の候補：NAVER Search Advisor（韓国で Google と並んでよく使われる検索。NAVER のアカウントが要る）。
+11. NAVER Search Advisor：塩谷さんが https://kr.shioya-soft.com を登録 → 所有確認は「HTML 태그」の方法（site_config.js の NAVER_SITE_VERIFICATION に content を入れ、build_site.js が全ページの head に出す）→ 成功。続けて 요청 → 사이트맵 제출（sitemap.xml）、웹 페이지 수집（トップ）をリクエスト（2026-12-17 15:24）。
+- 私のブラウザ（アプリ内）からは searchadvisor.naver.com が開けなかったので、塩谷さんのスクリーンショットを見ながら案内した。画面の言葉：웹마스터 도구＝ウェブマスターツール、사이트 등록＝サイト登録、소유확인＝所有確認、요청＝リクエスト、사이트맵 제출＝サイトマップ提出、웹 페이지 수집＝ページの収集。
