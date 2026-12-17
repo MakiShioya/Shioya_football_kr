@@ -21,53 +21,123 @@
 @font-face { font-family: 'Gaegu'; font-weight: 700; font-display: swap; src: url('font/split/gaegu-700.8.woff2') format('woff2'); unicode-range: U+C60C, U+C610, U+C618-C619, U+C61B-C61C, U+C625, U+C62D-C62E, U+C630, U+C633-C634, U+C637, U+C63B, U+C641, U+C648, U+C650-C651, U+C654-C655, U+C65C-C65D, U+C660, U+C66C, U+C66F, U+C671, U+C679, U+C67C, U+C680, U+C688-C689, U+C68B, U+C68D, U+C698, U+C69C, U+C6A4-C6A5, U+C6A7, U+C6A9, U+C6B1, U+C6B9-C6BA, U+C6C1, U+C6C3, U+C6C5, U+C6CD, U+C6DC-C6DD, U+C6E0-C6E1, U+C6E9, U+C6EC, U+C6F8-C6F9, U+C6FD, U+C705, U+C708, U+C714-C715, U+C717, U+C719, U+C721, U+C724, U+C728, U+C730-C731, U+C733, U+C735, U+C737, U+C73D, U+C74A, U+C74D, U+C74F, U+C751-C757, U+C75C, U+C760, U+C768, U+C76B, U+C775, U+C77D-C77E, U+C783, U+C787, U+C78A, U+C78E, U+C791, U+C796-C797, U+C79A, U+C7A0-C7A1, U+C7A3-C7A4, U+C7A6, U+C7AD, U+C7B0, U+C7B4, U+C7BC-C7BD, U+C7BF-C7C1, U+C7C8-C7C9, U+C7CC, U+C7CE, U+C7D0, U+C7D8, U+C7DD, U+C7E4, U+C7E8, U+C7EC, U+C80A, U+C811, U+C813, U+C816, U+C81D, U+C82C-C82D, U+C82F, U+C831, U+C83C, U+C840, U+C848-C849, U+C84C-C84D, U+C854, U+C871, U+C878, U+C87A, U+C880-C881, U+C883, U+C885-C887, U+C88C-C88D, U+C894, U+C89D, U+C89F, U+C8A1, U+C8A8, U+C8BC-C8BD, U+C8C4, U+C8C8, U+C8CC, U+C8D4-C8D5, U+C8D7, U+C8D9, U+C8E0-C8E1, U+C8E4, U+C8F5, U+C8FD, U+C904-C906, U+C90C-C90D, U+C90F, U+C918, U+C92C, U+C934, U+C950-C951, U+C954, U+C960-C961, U+C963, U+C96C, U+C970, U+C974, U+C97C, U+C989, U+C990, U+C998-C999, U+C99B, U+C99D, U+C9C1, U+C9C4, U+C9C7, U+C9CA, U+C9D0, U+C9D3, U+C9D5-C9D6, U+C9D9-C9DA, U+C9DD, U+C9E0, U+C9E2, U+C9E4, U+C9E7, U+C9EC-C9ED, U+C9EF-C9F1, U+C9F8-C9F9, U+C9FC, U+CA00, U+CA08-CA09, U+CA0B-CA0D, U+CA14, U+CA18, U+CA29, U+CA4C-CA4D, U+CA50, U+CA54, U+CA5C-CA5D, U+CA5F-CA61, U+CA68, U+CA7D, U+CA84, U+CA98, U+CABC-CABD, U+CAC0, U+CAC4, U+CACC-CACD, U+CACF, U+CAD1, U+CAD3, U+CAD8-CAD9, U+CAE0, U+CAEC, U+CAF4, U+CB08, U+CB10, U+CB14, U+CB18, U+CB20-CB21, U+CB41, U+CB48-CB49, U+CB4C, U+CB50, U+CB58-CB59, U+CB5D, U+CB64, U+CB78-CB79, U+CB9C, U+CBB8, U+CBD4, U+CBE4, U+CBE7, U+CBE9, U+CC0C-CC0D, U+CC10, U+CC14, U+CC1C-CC1D, U+CC21-CC22, U+CC27-CC29, U+CC2E, U+CC38-CC39, U+CC3B-CC3E, U+CC44-CC45, U+CC48, U+CC4C, U+CC55, U+CC57-CC59, U+CC60, U+CC64, U+CC66; }
 @font-face { font-family: 'Gaegu'; font-weight: 700; font-display: swap; src: url('font/split/gaegu-700.9.woff2') format('woff2'); unicode-range: U+CC68, U+CC70, U+CC75, U+CC99, U+CC9C, U+CCA0, U+CCA8-CCA9, U+CCAB-CCAD, U+CCB5, U+CCB8, U+CCC4-CCC5, U+CCC7, U+CCC9, U+CCD0, U+CCD4, U+CCE4, U+CCEC, U+CCF0, U+CD01, U+CD09, U+CD0C, U+CD10, U+CD18-CD19, U+CD1B, U+CD1D, U+CD24, U+CD28, U+CD2C, U+CD39, U+CD60, U+CD64, U+CD6C-CD6D, U+CD6F, U+CD71, U+CD78, U+CD88, U+CD94, U+CD98, U+CDA4-CDA5, U+CDA7, U+CDA9, U+CDB0, U+CDC4, U+CDCC, U+CDD0, U+CDEC, U+CDF0, U+CDF8-CDF9, U+CDFB, U+CDFD, U+CE04, U+CE08, U+CE0C, U+CE14, U+CE19, U+CE21, U+CE24, U+CE30-CE31, U+CE33, U+CE35, U+CE59, U+CE5C, U+CE5F-CE61, U+CE69, U+CE6B, U+CE6D, U+CE75, U+CE78, U+CE84-CE85, U+CE87, U+CE91, U+CE98, U+CEA0, U+CEA3-CEA5, U+CEAC-CEAD, U+CEC1, U+CEE5, U+CEEB-CEEC, U+CEF4, U+CEF7-CEF9, U+CF01, U+CF04, U+CF08, U+CF10-CF11, U+CF13, U+CF15, U+CF1C, U+CF20, U+CF24, U+CF2C-CF2D, U+CF2F-CF31, U+CF38, U+CF55, U+CF58, U+CF64-CF65, U+CF69, U+CF70-CF71, U+CF74, U+CF78, U+CF80, U+CF85, U+CF8C, U+CFA1, U+CFA8, U+CFC4, U+CFE1, U+CFE4, U+CFE8, U+CFF0-CFF1, U+CFF3, U+CFF5, U+CFFC, U+D000, U+D004, U+D011, U+D02D, U+D034-D035, U+D038, U+D03C, U+D044-D045, U+D047, U+D049, U+D050, U+D054, U+D058, U+D060, U+D06D, U+D070, U+D07C-D07D, U+D081, U+D0A5, U+D0A8, U+D0B4-D0B5, U+D0B7, U+D0C1, U+D0C8-D0C9, U+D0D0-D0D1, U+D0D3-D0D4, U+D0DD, U+D0E0, U+D0E4, U+D0EC-D0ED, U+D0EF-D0F1, U+D0F8, U+D10D, U+D131, U+D13A, U+D140-D141, U+D143-D145, U+D14D, U+D150, U+D154, U+D15C-D15D, U+D15F, U+D161, U+D168, U+D16C, U+D17C, U+D184, U+D188, U+D1A1, U+D1B0-D1B1, U+D1B3, U+D1B5, U+D1BA, U+D1BC, U+D1C0, U+D1D8, U+D1F4, U+D1F8, U+D207, U+D209, U+D210, U+D22D, U+D234, U+D23C-D23D, U+D23F, U+D241, U+D248, U+D25C, U+D264, U+D281, U+D284, U+D288, U+D290-D291, U+D295, U+D29C, U+D2A0, U+D2A4, U+D2AC, U+D2B1, U+D2B9, U+D2BF, U+D2C2, U+D2C8-D2C9, U+D2CB, U+D2D4, U+D2D8, U+D2DC, U+D2E4-D2E5, U+D2F8, U+D301, U+D303, U+D30D-D30E, U+D310, U+D314, U+D316, U+D31C-D31D, U+D31F-D321, U+D325, U+D329, U+D32C, U+D338-D339, U+D33B-D33D, U+D344-D345, U+D37D, U+D380, U+D384, U+D38C-D38D, U+D38F-D391, U+D399, U+D3A8-D3A9, U+D3AB, U+D3AD, U+D3B4, U+D3B8, U+D3BC, U+D3C4-D3C5, U+D3C8, U+D3D0, U+D3D8, U+D3E1, U+D3E3, U+D3ED, U+D3F0, U+D3FC-D3FD, U+D3FF, U+D401, U+D408, U+D41D, U+D440, U+D444; }
 @font-face { font-family: 'Gaegu'; font-weight: 700; font-display: swap; src: url('font/split/gaegu-700.10.woff2') format('woff2'); unicode-range: U+D45C, U+D460, U+D464, U+D46D, U+D46F, U+D479, U+D47C, U+D47F, U+D482, U+D488-D489, U+D48D, U+D494, U+D4A9, U+D4D0, U+D4D4, U+D4DC, U+D4DF, U+D4E8, U+D4EC, U+D4F0, U+D4F8, U+D4FB, U+D4FD, U+D508, U+D514-D515, U+D517, U+D53D, U+D540, U+D54C-D54D, U+D54F, U+D551, U+D559, U+D565, U+D56B, U+D575, U+D578, U+D57C, U+D585, U+D587, U+D589, U+D590, U+D5A5, U+D5C9, U+D5CC, U+D5D2, U+D5D9, U+D5DB, U+D5DD, U+D5E5, U+D5F4-D5F5, U+D5F7, U+D600, U+D608, U+D610-D611, U+D613-D615, U+D61C, U+D620, U+D624, U+D62D, U+D639, U+D63C, U+D645, U+D649, U+D64B, U+D651, U+D658, U+D667, U+D670-D671, U+D674, U+D683, U+D685, U+D68D, U+D690, U+D694, U+D69D, U+D69F, U+D6A1, U+D6A8, U+D6AC, U+D6B0, U+D6B9, U+D6BB, U+D6C5, U+D6C8, U+D6CC, U+D6D1, U+D6D7, U+D6D9, U+D6E0, U+D6E4, U+D6E8, U+D6F0, U+D6F5, U+D6FC-D6FD, U+D700, U+D704, U+D711, U+D718-D719, U+D71C, U+D720, U+D728-D729, U+D72B, U+D72D, U+D735, U+D738, U+D73C, U+D744, U+D747, U+D749, U+D751, U+D754, U+D756-D759, U+D760-D761, U+D763, U+D769, U+D770, U+D774, U+D77C-D77D, U+D781, U+D789, U+D78C, U+D790, U+D798-D799, U+D79B, U+D79D, U+FF01-FF0E, U+FF10-FF3E, U+FF40-FF5D, U+FFE6; }
-:root { --ink:#2b2118; --sub:#6b5a4a; --line:#e2d3bf; --bg:#f7f1e6; --card:#fffdf8; --accent:#9c3d22; --accent2:#1f5f8b; }
+/* 色：しおやソフトの19色だけ（2026-12-18 韓国版にも。元の一覧は日本版と同じ companion/reference/design-palette.md）。
+   ページでは役割の色（--bg など）だけを使う。ライト＝1番の地、ダーク＝2番の地（theme.js が html の data-mode を決める） */
+:root {
+  --c1:#D5CBB7; --c2:#290F0E; --c3:#7E9963; --c4:#BFA75F; --c5:#876399; --c6:#639995; --c7:#994C4C;
+  --c8:#576637; --c9:#9B8030; --c10:#573866; --c11:#336662; --c12:#812727; --c13:#B4A380; --c14:#84795A;
+  --c15:#655534; --c16:#202020; --c17:#BD8311; --c18:#96430F; --c19:#CA2524;
+  --bg:var(--c1); --text:var(--c2); --sub:var(--c15); --line:var(--c13); --accent:var(--c18); --mark:var(--c18);
+  --link:var(--c11); --good:var(--c8); --live:var(--c12); --alert:var(--c19); --on-color:var(--c1);
+  --frame:var(--c2); --chip-bg:var(--c2); --chip-text:var(--c1); --band-bg:var(--c2); --band-text:var(--c1);
+  --plate-bg:var(--c17); --plate-text:var(--c2); --plate-line:var(--c2); --btn-bg:var(--c2); --btn-text:var(--c1);
+  --overlay:rgba(41, 15, 14, 0.7);
+}
+html[data-mode="dark"] {
+  --bg:var(--c2); --text:var(--c1); --sub:var(--c13); --line:var(--c15); --accent:var(--c4); --mark:var(--c17);
+  --link:var(--c6); --good:var(--c3); --live:var(--c7); --frame:var(--c13); --chip-bg:var(--c1); --chip-text:var(--c2);
+  --band-bg:var(--c16); --btn-bg:var(--c1); --btn-text:var(--c2);
+}
+/* 文字の大きさ（theme.js の shioya_text） */
+html[data-text="l"] { font-size:115%; } html[data-text="xl"] { font-size:130%; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family: "Gaegu", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; line-height:1.6; word-break:keep-all; }
-a { color:var(--accent2); }
-header.top { background:var(--accent); color:#fff; padding:14px 16px; }
-header.top a { color:#fff; text-decoration:none; }
-header.top .name { font-size:1.15rem; font-weight:800; }
-header.top .brand { font-size:0.8rem; font-weight:600; opacity:0.9; margin-left:6px; border:1px solid rgba(255,255,255,0.7); border-radius:4px; padding:0 5px; vertical-align:2px; }
-header.top .tag { font-size:0.8rem; opacity:0.9; }
-main { width:94%; max-width:640px; margin:0 auto; padding-bottom:40px; }
-h1 { font-size:1.3rem; margin:18px 0 6px; }
-h2 { font-size:1.05rem; margin:22px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--line); }
+body { margin:0; background:var(--bg); color:var(--text); font-family: "Gaegu", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; line-height:1.6; word-break:keep-all; }
+a { color:var(--link); }
+
+/* 上の帯：こげ茶の帯に紙色の字。☰ は theme.js が左に足す */
+.top-bar { position:sticky; top:0; z-index:100; background:var(--band-bg); color:var(--band-text); padding:9px 50px; text-align:center; }
+.top-bar a { color:var(--band-text); text-decoration:none; }
+.top-bar .name { font-size:1.1rem; font-weight:700; line-height:1.3; }
+.top-bar .brand { font-size:0.75rem; font-weight:600; margin-left:6px; border:1.5px solid var(--band-text); border-radius:4px; padding:0 5px; vertical-align:2px; }
+.top-bar .tag { font-size:0.75rem; }
+.menu-icon-btn { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:30px; height:30px; padding:0; background:transparent; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+main { width:94%; max-width:640px; margin:0 auto; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+h1 { font-size:1.25rem; margin:16px 0 6px; }
+h2 { font-size:1.05rem; margin:20px 0 6px; padding-bottom:4px; border-bottom:2px solid var(--frame); }
 .lead { color:var(--sub); font-size:0.9rem; margin:0 0 10px; }
 .crumb { font-size:0.8rem; color:var(--sub); margin-top:10px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
-.card-head { font-size:0.78rem; color:var(--sub); font-weight:700; }
-.card-main { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin:4px 0; font-weight:700; }
-.card-main .team:first-child { text-align:right; }
-.card-main .score { font-size:1.05rem; min-width:64px; text-align:center; color:var(--accent); }
-.card-players { font-size:0.85rem; text-align:center; }
-.card-stat { font-size:0.8rem; color:var(--sub); text-align:center; margin-top:2px; }
-.g { color:#c62828; } .a { color:#2e7d32; }
-.live { background:#c62828; color:#fff; border-radius:4px; padding:0 5px; margin-left:4px; font-size:0.72rem; }
 .empty { color:var(--sub); font-size:0.9rem; padding:8px 0; }
+.note { font-size:0.75rem; color:var(--sub); }
+
+/* 対戦カード（日本版の「案A2」と同じ形）：太い枠、左に大会の種類の帯（유럽＝6・리그＝3・컵 등＝4）、
+   チーム名は左右の半分の真ん中、真ん中に VS／スコア、韓国人選手は名札 */
+.match-card { display:flex; margin:6px 0; overflow:hidden; border:2px solid var(--frame); border-radius:7px; }
+.m-strip { width:8px; flex:none; border-right:2px solid var(--frame); }
+.m-eu { background:var(--c6); } .m-lg { background:var(--c3); } .m-cup { background:var(--c4); }
+.m-in { flex:1; min-width:0; padding:3px 8px 5px; }
+.m-top { display:flex; align-items:baseline; gap:8px; font-size:0.78rem; color:var(--sub); line-height:1.5; }
+.m-time { color:var(--text); flex:none; }
+.m-comp { flex:none; white-space:nowrap; }
+.live-badge { display:inline-block; padding:0 6px; border-radius:4px; background:var(--live); color:var(--on-color); font-size:0.72rem; line-height:1.5; }
+.m-row { display:grid; grid-template-columns:minmax(0,1fr) 3.5rem minmax(0,1fr); align-items:center; }
+.m-name { text-align:center; white-space:nowrap; overflow:hidden; font-size:0.95rem; font-weight:700; line-height:1.35; padding:0 2px; }
+.m-name.two-line { white-space:normal; }
+.m-name .seg { display:inline-block; }
+.m-center { text-align:center; }
+.m-chip { display:inline-block; background:var(--chip-bg); color:var(--chip-text); border-radius:5px; font-size:0.85rem; padding:0 6px; line-height:1.5; white-space:nowrap; font-weight:700; }
+.m-state { font-size:0.75rem; color:var(--sub); white-space:nowrap; }
+.m-pls { display:grid; grid-template-columns:minmax(0,1fr) 3.5rem minmax(0,1fr); margin-top:2px; }
+.m-kr { display:flex; flex-wrap:wrap; gap:3px; justify-content:center; }
+.m-kr a, .m-kr span { font-size:0.75rem; line-height:1.3; padding:0 4px; white-space:nowrap; background:var(--plate-bg); color:var(--plate-text); border:2px solid var(--plate-line); border-radius:4px; text-decoration:none; }
+.m-stat { margin-top:3px; padding-top:2px; border-top:1px solid var(--line); font-size:0.78rem; color:var(--sub); text-align:center; }
+.g { color:var(--good); } .a { color:var(--good); }
+
+/* 成績の数字・プロフィール・表 */
 .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
-.stats div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 4px; }
+.stats div { border:2px solid var(--frame); border-radius:7px; padding:8px 4px; }
 .stats b { display:block; font-size:1.4rem; }
 .stats span { font-size:0.78rem; color:var(--sub); }
-.prof { width:100%; border-collapse:collapse; font-size:0.9rem; background:var(--card); }
+.prof { width:100%; border-collapse:collapse; font-size:0.9rem; }
 .prof th, .prof td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
 .prof th { width:30%; color:var(--sub); font-weight:600; }
-table.list { width:100%; border-collapse:collapse; font-size:0.85rem; background:var(--card); }
-table.list th { background:var(--accent); color:#fff; padding:5px 4px; font-weight:600; }
+table.list { width:100%; border-collapse:collapse; font-size:0.85rem; }
+table.list th { background:var(--band-bg); color:var(--band-text); padding:5px 4px; font-weight:600; }
 table.list td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; }
 table.list td.l { text-align:left; }
-.tabs { margin:12px 0 0; font-size:0.95rem; }
-.tabs b { color:var(--accent); }
+
+/* 切り替え（주간・월간・시즌）と順位表のリーグ：枠のボタン、選んでいる物は塗る */
+.tabs { display:flex; gap:5px; margin:12px 0 0; }
+.tabs a, .tabs b { flex:1; text-align:center; padding:4px 0; border:2px solid var(--frame); border-radius:6px; font-size:0.9rem; text-decoration:none; color:var(--text); font-weight:400; }
+.tabs b { background:var(--chip-bg); color:var(--chip-text); }
+.stbar { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.stbar a { font-size:0.82rem; padding:3px 9px; border-radius:6px; border:2px solid var(--frame); color:var(--text); text-decoration:none; }
+.stbar a.on { background:var(--chip-bg); color:var(--chip-text); }
 .group { margin:6px 0 10px; }
-.group h3 { font-size:0.92rem; margin:10px 0 2px; }
+.group h3 { font-size:0.92rem; margin:10px 0 2px; color:var(--sub); font-weight:400; }
 .group a { display:inline-block; margin:2px 10px 2px 0; }
-.note { font-size:0.75rem; color:var(--sub); }
+
+/* 順位表：韓国人選手の所属クラブは、行を塗らずクラブ名の前に四角の印（日本版と同じ） */
 table.st td, table.st th { padding:5px 2px; white-space:nowrap; } table.st td.l { white-space:normal; min-width:5.5em; }
-table.st tr.kr td { background:#fde9c8; } table.st .rk { border-left:5px solid transparent; font-weight:700; } table.st .fm b { font-weight:700; margin:0 1px; }
-.fw { color:#2e7d32; } .fd { color:#777; } .fl { color:#c62828; } .mu, .md { display:block; font-size:0.65rem; font-weight:400; } .mu { color:#2e7d32; } .md { color:#c62828; }
-.tw { overflow-x:auto; } .stl { scroll-margin-top:16px; } .stl[hidden] { display:none !important; }
-.stbar { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; } .stbar a { font-size:0.82rem; padding:4px 10px; border-radius:16px; border:1.5px solid var(--accent); color:var(--accent); text-decoration:none; background:var(--card); } .stbar a.on { background:var(--accent); color:#fff; }
+table.st tr.kr td.l::before { content:""; display:inline-block; width:0.6em; height:0.6em; margin-right:4px; background:var(--accent); border:1.5px solid var(--frame); vertical-align:1px; }
+table.st tr.kr td.l { font-weight:700; }
+table.st .rk { border-left:5px solid transparent; font-weight:700; } table.st .fm b { font-weight:700; margin:0 1px; }
+.fw { color:var(--good); } .fd { color:var(--sub); } .fl { color:var(--c7); } .mu, .md { display:block; font-size:0.65rem; font-weight:400; } .mu { color:var(--good); } .md { color:var(--c7); }
+.tw { overflow-x:auto; } .stl { scroll-margin-top:60px; } .stl[hidden] { display:none !important; }
 .key { display:inline-block; border-left:5px solid; padding-left:5px; margin:0 8px 4px 0; }
-.z-cl { border-left-color:#1f5fa8 !important; } .z-cl2 { border-left-color:#6ea3d8 !important; } .z-el { border-left-color:#e08a1e !important; } .z-ecl { border-left-color:#3f9b54 !important; }
-.z-up { border-left-color:#1f5fa8 !important; } .z-po { border-left-color:#e08a1e !important; } .z-low { border-left-color:#a58a6a !important; } .z-downpo { border-left-color:#d98c86 !important; } .z-down { border-left-color:#b03a2e !important; }
+.z-cl { border-left-color:var(--c11) !important; } .z-cl2 { border-left-color:var(--c5) !important; } .z-el { border-left-color:var(--c18) !important; } .z-ecl { border-left-color:var(--c8) !important; }
+.z-up { border-left-color:var(--c11) !important; } .z-po { border-left-color:var(--c18) !important; } .z-low { border-left-color:var(--c14) !important; } .z-downpo { border-left-color:var(--c9) !important; } .z-down { border-left-color:var(--c7) !important; }
 footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 20px; }
+
+/* 下のメニュー：帯に枠のボタン、今いるページは紙色で塗る（theme.js が印を付ける） */
+.bottom-menu { position:fixed; bottom:0; left:0; right:0; z-index:100; display:flex; gap:6px; padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); background:var(--band-bg); }
+.menu-btn { flex:1; min-height:2.4rem; padding:2px 0; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:0.78rem; display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; line-height:1.25; }
+.menu-btn.is-current { background:var(--band-text); color:var(--band-bg); }
+
+/* ☰ のメニュー（日本版と同じ形） */
+.modal-overlay { display:none; position:fixed; inset:0; background:var(--overlay); z-index:200; justify-content:center; align-items:center; }
+.modal-content { background:var(--bg); color:var(--text); border:2px solid var(--frame); border-radius:12px; padding:20px; width:90%; max-width:22rem; text-align:center; position:relative; max-height:86vh; overflow-y:auto; }
+.modal-close-btn { position:absolute; top:5px; right:10px; background:transparent; border:none; font-size:1.5rem; color:var(--sub); cursor:pointer; }
+.modal-link { display:inline-block; margin:10px 6px 0; color:var(--sub); font-size:0.75rem; text-decoration:underline; }
+.site-index { text-align:left; margin:0 0 6px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.si-group { font-size:0.75rem; color:var(--sub); margin:10px 0 4px; }
+.si-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.si-grid a { display:block; padding:5px 4px; border:2px solid var(--frame); border-radius:6px; color:var(--text); text-decoration:none; font-size:0.85rem; text-align:center; line-height:1.3; }
+.si-grid a.is-here { background:var(--chip-bg); color:var(--chip-text); }
+.mode-switch { margin:6px 0 16px; text-align:left; }
+.mode-switch-title { font-size:0.85rem; color:var(--sub); margin-bottom:6px; }
+.mode-switch-row { display:flex; border:2px solid var(--frame); border-radius:8px; overflow:hidden; }
+.mode-switch-row button { flex:1; padding:6px 0; border:none; background:none; color:var(--text); font-size:0.85rem; cursor:pointer; white-space:nowrap; font-family:inherit; }
+.mode-switch-row button + button { border-left:2px solid var(--frame); }
+.mode-switch-row button.on { background:var(--chip-bg); color:var(--chip-text); }
+.mode-switch-note { display:none; }

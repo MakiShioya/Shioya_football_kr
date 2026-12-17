@@ -175,10 +175,27 @@ const playerLink = (p, up) => `<a href="${up}player/${p.slug}/">${esc(p.nameKo)}
 const timeKo = (iso, withDate) => { const e = keve(iso); return e.early ? (withDate ? e.dawn : `${e.dawn}(${e.day}일)`) : e.time; };
 const scoreText = (m, withDate = false) => FINISHED.includes(m.status) || LIVE.includes(m.status) ? `${m.gh ?? '-'} - ${m.ga ?? '-'}` : (CANCELLED.includes(m.status) ? '연기/취소' : timeKo(m.utc, withDate));
 
+// 大会の種類（対戦カードの左の帯の色）：欧州カップ／リーグ戦／それ以外（国内カップなど）
+const EURO_IDS = [2, 3, 848];
+const compKind = id => EURO_IDS.includes(id) ? 'eu' : (LEAGUE_ORDER_IDS.includes(id) ? 'lg' : 'cup');
+// チーム名を「·」「・」の後ろで区切った塊に（2行になるとき、言葉の途中で折り返さないように）
+const segName = t => esc(t).split(' ').map(w => w.split(/(?<=[·・])/).map(x => `<span class="seg">${x}</span>`).join('')).join(' '); // 空白は塊の外に残す（見える空白にする）
+// 韓国人選手の名札（4人以上なら2人＋「외 N명」）
+function plates(ps, up) {
+    if (!ps.length) return '';
+    const shown = ps.length > 3 ? 2 : ps.length;
+    return ps.slice(0, shown).map(p => `<a href="${up}player/${p.slug}/">${esc(p.nameKo)}</a>`).join('') + (ps.length > shown ? `<span>외 ${ps.length - shown}명</span>` : '');
+}
+// 対戦カード（日本版の「案A2」と同じ形。2026-12-18）
 function matchCard(m, up, withDate = false) {
     const t = kst(m.utc);
-    const kr = koreanTeamsIn(m).flatMap(id => playersByTeam.get(id));
-    const live = LIVE.includes(m.status) ? ' <span class="live">경기 중</span>' : '';
+    const krTeams = koreanTeamsIn(m);
+    const side = id => krTeams.includes(id) ? (playersByTeam.get(id) || []) : [];
+    const kr = krTeams.flatMap(id => playersByTeam.get(id));
+    const live = LIVE.includes(m.status) ? '<span class="live-badge">경기 중</span>' : '';
+    const center = FINISHED.includes(m.status) || LIVE.includes(m.status)
+        ? `<span class="m-chip">${m.gh ?? '-'} - ${m.ga ?? '-'}</span>`
+        : (CANCELLED.includes(m.status) ? '<span class="m-state">연기/취소</span>' : '<span class="m-chip">VS</span>');
     const statLine = statsByFixture.get(m.id) ? kr.map(p => {
         const r = statsByFixture.get(m.id).find(x => x.playerId === p.id);
         if (!r || !r.minutes) return `${esc(p.nameKo)} 미출전`;
@@ -188,70 +205,139 @@ function matchCard(m, up, withDate = false) {
         if (r.rating) bits.push(`평점 ${parseFloat(r.rating).toFixed(1)}`);
         return `${esc(p.nameKo)} ${bits.join(' ')}`;
     }).join(' ／ ') : '';
+    const hp = plates(side(m.home.id), up), ap = plates(side(m.away.id), up);
     return `
-        <div class="card">
-            <div class="card-head">${withDate ? `${t.year}.${t.md} · ` : ''}${esc(leagueKo(m.leagueId, m.leagueName))}${live}</div>
-            <div class="card-main">
-                <span class="team">${esc(teamKo(m.home.id, m.home.name))}</span>
-                <span class="score">${esc(scoreText(m, withDate))}</span>
-                <span class="team">${esc(teamKo(m.away.id, m.away.name))}</span>
-            </div>
-            <div class="card-players">${kr.map(p => playerLink(p, up)).join(' · ')}</div>${statLine ? `
-            <div class="card-stat">${statLine}</div>` : ''}
-        </div>`;
+        <div class="match-card"><div class="m-strip m-${compKind(m.leagueId)}"></div><div class="m-in">
+            <div class="m-top"><span class="m-time">${withDate ? `${t.year}.${t.md} ` : ''}${timeKo(m.utc, withDate)}</span>${live}<span class="m-comp">${esc(leagueKo(m.leagueId, m.leagueName))}</span></div>
+            <div class="m-row"><span class="m-name">${segName(teamKo(m.home.id, m.home.name))}</span><span class="m-center">${center}</span><span class="m-name">${segName(teamKo(m.away.id, m.away.name))}</span></div>${hp || ap ? `
+            <div class="m-pls"><div class="m-kr">${hp}</div><div></div><div class="m-kr">${ap}</div></div>` : ''}${statLine ? `
+            <div class="m-stat">${statLine}</div>` : ''}
+        </div></div>`;
 }
 
+// 共通の CSS・JS の読み込みに付ける版の印（Cloudflare が CSS・JS を長く残すため。変えたら上げる）
+const ASSET_V = '2026121801';
 const CSS = `
-:root { --ink:#2b2118; --sub:#6b5a4a; --line:#e2d3bf; --bg:#f7f1e6; --card:#fffdf8; --accent:#9c3d22; --accent2:#1f5f8b; }
+/* 色：しおやソフトの19色だけ（2026-12-18 韓国版にも。元の一覧は日本版と同じ companion/reference/design-palette.md）。
+   ページでは役割の色（--bg など）だけを使う。ライト＝1番の地、ダーク＝2番の地（theme.js が html の data-mode を決める） */
+:root {
+  --c1:#D5CBB7; --c2:#290F0E; --c3:#7E9963; --c4:#BFA75F; --c5:#876399; --c6:#639995; --c7:#994C4C;
+  --c8:#576637; --c9:#9B8030; --c10:#573866; --c11:#336662; --c12:#812727; --c13:#B4A380; --c14:#84795A;
+  --c15:#655534; --c16:#202020; --c17:#BD8311; --c18:#96430F; --c19:#CA2524;
+  --bg:var(--c1); --text:var(--c2); --sub:var(--c15); --line:var(--c13); --accent:var(--c18); --mark:var(--c18);
+  --link:var(--c11); --good:var(--c8); --live:var(--c12); --alert:var(--c19); --on-color:var(--c1);
+  --frame:var(--c2); --chip-bg:var(--c2); --chip-text:var(--c1); --band-bg:var(--c2); --band-text:var(--c1);
+  --plate-bg:var(--c17); --plate-text:var(--c2); --plate-line:var(--c2); --btn-bg:var(--c2); --btn-text:var(--c1);
+  --overlay:rgba(41, 15, 14, 0.7);
+}
+html[data-mode="dark"] {
+  --bg:var(--c2); --text:var(--c1); --sub:var(--c13); --line:var(--c15); --accent:var(--c4); --mark:var(--c17);
+  --link:var(--c6); --good:var(--c3); --live:var(--c7); --frame:var(--c13); --chip-bg:var(--c1); --chip-text:var(--c2);
+  --band-bg:var(--c16); --btn-bg:var(--c1); --btn-text:var(--c2);
+}
+/* 文字の大きさ（theme.js の shioya_text） */
+html[data-text="l"] { font-size:115%; } html[data-text="xl"] { font-size:130%; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family: "Gaegu", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; line-height:1.6; word-break:keep-all; }
-a { color:var(--accent2); }
-header.top { background:var(--accent); color:#fff; padding:14px 16px; }
-header.top a { color:#fff; text-decoration:none; }
-header.top .name { font-size:1.15rem; font-weight:800; }
-header.top .brand { font-size:0.8rem; font-weight:600; opacity:0.9; margin-left:6px; border:1px solid rgba(255,255,255,0.7); border-radius:4px; padding:0 5px; vertical-align:2px; }
-header.top .tag { font-size:0.8rem; opacity:0.9; }
-main { width:94%; max-width:640px; margin:0 auto; padding-bottom:40px; }
-h1 { font-size:1.3rem; margin:18px 0 6px; }
-h2 { font-size:1.05rem; margin:22px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--line); }
+body { margin:0; background:var(--bg); color:var(--text); font-family: "Gaegu", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; line-height:1.6; word-break:keep-all; }
+a { color:var(--link); }
+
+/* 上の帯：こげ茶の帯に紙色の字。☰ は theme.js が左に足す */
+.top-bar { position:sticky; top:0; z-index:100; background:var(--band-bg); color:var(--band-text); padding:9px 50px; text-align:center; }
+.top-bar a { color:var(--band-text); text-decoration:none; }
+.top-bar .name { font-size:1.1rem; font-weight:700; line-height:1.3; }
+.top-bar .brand { font-size:0.75rem; font-weight:600; margin-left:6px; border:1.5px solid var(--band-text); border-radius:4px; padding:0 5px; vertical-align:2px; }
+.top-bar .tag { font-size:0.75rem; }
+.menu-icon-btn { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:30px; height:30px; padding:0; background:transparent; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+main { width:94%; max-width:640px; margin:0 auto; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+h1 { font-size:1.25rem; margin:16px 0 6px; }
+h2 { font-size:1.05rem; margin:20px 0 6px; padding-bottom:4px; border-bottom:2px solid var(--frame); }
 .lead { color:var(--sub); font-size:0.9rem; margin:0 0 10px; }
 .crumb { font-size:0.8rem; color:var(--sub); margin-top:10px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
-.card-head { font-size:0.78rem; color:var(--sub); font-weight:700; }
-.card-main { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin:4px 0; font-weight:700; }
-.card-main .team:first-child { text-align:right; }
-.card-main .score { font-size:1.05rem; min-width:64px; text-align:center; color:var(--accent); }
-.card-players { font-size:0.85rem; text-align:center; }
-.card-stat { font-size:0.8rem; color:var(--sub); text-align:center; margin-top:2px; }
-.g { color:#c62828; } .a { color:#2e7d32; }
-.live { background:#c62828; color:#fff; border-radius:4px; padding:0 5px; margin-left:4px; font-size:0.72rem; }
 .empty { color:var(--sub); font-size:0.9rem; padding:8px 0; }
+.note { font-size:0.75rem; color:var(--sub); }
+
+/* 対戦カード（日本版の「案A2」と同じ形）：太い枠、左に大会の種類の帯（유럽＝6・리그＝3・컵 등＝4）、
+   チーム名は左右の半分の真ん中、真ん中に VS／スコア、韓国人選手は名札 */
+.match-card { display:flex; margin:6px 0; overflow:hidden; border:2px solid var(--frame); border-radius:7px; }
+.m-strip { width:8px; flex:none; border-right:2px solid var(--frame); }
+.m-eu { background:var(--c6); } .m-lg { background:var(--c3); } .m-cup { background:var(--c4); }
+.m-in { flex:1; min-width:0; padding:3px 8px 5px; }
+.m-top { display:flex; align-items:baseline; gap:8px; font-size:0.78rem; color:var(--sub); line-height:1.5; }
+.m-time { color:var(--text); flex:none; }
+.m-comp { flex:none; white-space:nowrap; }
+.live-badge { display:inline-block; padding:0 6px; border-radius:4px; background:var(--live); color:var(--on-color); font-size:0.72rem; line-height:1.5; }
+.m-row { display:grid; grid-template-columns:minmax(0,1fr) 3.5rem minmax(0,1fr); align-items:center; }
+.m-name { text-align:center; white-space:nowrap; overflow:hidden; font-size:0.95rem; font-weight:700; line-height:1.35; padding:0 2px; }
+.m-name.two-line { white-space:normal; }
+.m-name .seg { display:inline-block; }
+.m-center { text-align:center; }
+.m-chip { display:inline-block; background:var(--chip-bg); color:var(--chip-text); border-radius:5px; font-size:0.85rem; padding:0 6px; line-height:1.5; white-space:nowrap; font-weight:700; }
+.m-state { font-size:0.75rem; color:var(--sub); white-space:nowrap; }
+.m-pls { display:grid; grid-template-columns:minmax(0,1fr) 3.5rem minmax(0,1fr); margin-top:2px; }
+.m-kr { display:flex; flex-wrap:wrap; gap:3px; justify-content:center; }
+.m-kr a, .m-kr span { font-size:0.75rem; line-height:1.3; padding:0 4px; white-space:nowrap; background:var(--plate-bg); color:var(--plate-text); border:2px solid var(--plate-line); border-radius:4px; text-decoration:none; }
+.m-stat { margin-top:3px; padding-top:2px; border-top:1px solid var(--line); font-size:0.78rem; color:var(--sub); text-align:center; }
+.g { color:var(--good); } .a { color:var(--good); }
+
+/* 成績の数字・プロフィール・表 */
 .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
-.stats div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 4px; }
+.stats div { border:2px solid var(--frame); border-radius:7px; padding:8px 4px; }
 .stats b { display:block; font-size:1.4rem; }
 .stats span { font-size:0.78rem; color:var(--sub); }
-.prof { width:100%; border-collapse:collapse; font-size:0.9rem; background:var(--card); }
+.prof { width:100%; border-collapse:collapse; font-size:0.9rem; }
 .prof th, .prof td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
 .prof th { width:30%; color:var(--sub); font-weight:600; }
-table.list { width:100%; border-collapse:collapse; font-size:0.85rem; background:var(--card); }
-table.list th { background:var(--accent); color:#fff; padding:5px 4px; font-weight:600; }
+table.list { width:100%; border-collapse:collapse; font-size:0.85rem; }
+table.list th { background:var(--band-bg); color:var(--band-text); padding:5px 4px; font-weight:600; }
 table.list td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; }
 table.list td.l { text-align:left; }
-.tabs { margin:12px 0 0; font-size:0.95rem; }
-.tabs b { color:var(--accent); }
+
+/* 切り替え（주간・월간・시즌）と順位表のリーグ：枠のボタン、選んでいる物は塗る */
+.tabs { display:flex; gap:5px; margin:12px 0 0; }
+.tabs a, .tabs b { flex:1; text-align:center; padding:4px 0; border:2px solid var(--frame); border-radius:6px; font-size:0.9rem; text-decoration:none; color:var(--text); font-weight:400; }
+.tabs b { background:var(--chip-bg); color:var(--chip-text); }
+.stbar { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.stbar a { font-size:0.82rem; padding:3px 9px; border-radius:6px; border:2px solid var(--frame); color:var(--text); text-decoration:none; }
+.stbar a.on { background:var(--chip-bg); color:var(--chip-text); }
 .group { margin:6px 0 10px; }
-.group h3 { font-size:0.92rem; margin:10px 0 2px; }
+.group h3 { font-size:0.92rem; margin:10px 0 2px; color:var(--sub); font-weight:400; }
 .group a { display:inline-block; margin:2px 10px 2px 0; }
-.note { font-size:0.75rem; color:var(--sub); }
+
+/* 順位表：韓国人選手の所属クラブは、行を塗らずクラブ名の前に四角の印（日本版と同じ） */
 table.st td, table.st th { padding:5px 2px; white-space:nowrap; } table.st td.l { white-space:normal; min-width:5.5em; }
-table.st tr.kr td { background:#fde9c8; } table.st .rk { border-left:5px solid transparent; font-weight:700; } table.st .fm b { font-weight:700; margin:0 1px; }
-.fw { color:#2e7d32; } .fd { color:#777; } .fl { color:#c62828; } .mu, .md { display:block; font-size:0.65rem; font-weight:400; } .mu { color:#2e7d32; } .md { color:#c62828; }
-.tw { overflow-x:auto; } .stl { scroll-margin-top:16px; } .stl[hidden] { display:none !important; }
-.stbar { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; } .stbar a { font-size:0.82rem; padding:4px 10px; border-radius:16px; border:1.5px solid var(--accent); color:var(--accent); text-decoration:none; background:var(--card); } .stbar a.on { background:var(--accent); color:#fff; }
+table.st tr.kr td.l::before { content:""; display:inline-block; width:0.6em; height:0.6em; margin-right:4px; background:var(--accent); border:1.5px solid var(--frame); vertical-align:1px; }
+table.st tr.kr td.l { font-weight:700; }
+table.st .rk { border-left:5px solid transparent; font-weight:700; } table.st .fm b { font-weight:700; margin:0 1px; }
+.fw { color:var(--good); } .fd { color:var(--sub); } .fl { color:var(--c7); } .mu, .md { display:block; font-size:0.65rem; font-weight:400; } .mu { color:var(--good); } .md { color:var(--c7); }
+.tw { overflow-x:auto; } .stl { scroll-margin-top:60px; } .stl[hidden] { display:none !important; }
 .key { display:inline-block; border-left:5px solid; padding-left:5px; margin:0 8px 4px 0; }
-.z-cl { border-left-color:#1f5fa8 !important; } .z-cl2 { border-left-color:#6ea3d8 !important; } .z-el { border-left-color:#e08a1e !important; } .z-ecl { border-left-color:#3f9b54 !important; }
-.z-up { border-left-color:#1f5fa8 !important; } .z-po { border-left-color:#e08a1e !important; } .z-low { border-left-color:#a58a6a !important; } .z-downpo { border-left-color:#d98c86 !important; } .z-down { border-left-color:#b03a2e !important; }
+.z-cl { border-left-color:var(--c11) !important; } .z-cl2 { border-left-color:var(--c5) !important; } .z-el { border-left-color:var(--c18) !important; } .z-ecl { border-left-color:var(--c8) !important; }
+.z-up { border-left-color:var(--c11) !important; } .z-po { border-left-color:var(--c18) !important; } .z-low { border-left-color:var(--c14) !important; } .z-downpo { border-left-color:var(--c9) !important; } .z-down { border-left-color:var(--c7) !important; }
 footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 20px; }
+
+/* 下のメニュー：帯に枠のボタン、今いるページは紙色で塗る（theme.js が印を付ける） */
+.bottom-menu { position:fixed; bottom:0; left:0; right:0; z-index:100; display:flex; gap:6px; padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); background:var(--band-bg); }
+.menu-btn { flex:1; min-height:2.4rem; padding:2px 0; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:0.78rem; display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; line-height:1.25; }
+.menu-btn.is-current { background:var(--band-text); color:var(--band-bg); }
+
+/* ☰ のメニュー（日本版と同じ形） */
+.modal-overlay { display:none; position:fixed; inset:0; background:var(--overlay); z-index:200; justify-content:center; align-items:center; }
+.modal-content { background:var(--bg); color:var(--text); border:2px solid var(--frame); border-radius:12px; padding:20px; width:90%; max-width:22rem; text-align:center; position:relative; max-height:86vh; overflow-y:auto; }
+.modal-close-btn { position:absolute; top:5px; right:10px; background:transparent; border:none; font-size:1.5rem; color:var(--sub); cursor:pointer; }
+.modal-link { display:inline-block; margin:10px 6px 0; color:var(--sub); font-size:0.75rem; text-decoration:underline; }
+.site-index { text-align:left; margin:0 0 6px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.si-group { font-size:0.75rem; color:var(--sub); margin:10px 0 4px; }
+.si-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.si-grid a { display:block; padding:5px 4px; border:2px solid var(--frame); border-radius:6px; color:var(--text); text-decoration:none; font-size:0.85rem; text-align:center; line-height:1.3; }
+.si-grid a.is-here { background:var(--chip-bg); color:var(--chip-text); }
+.mode-switch { margin:6px 0 16px; text-align:left; }
+.mode-switch-title { font-size:0.85rem; color:var(--sub); margin-bottom:6px; }
+.mode-switch-row { display:flex; border:2px solid var(--frame); border-radius:8px; overflow:hidden; }
+.mode-switch-row button { flex:1; padding:6px 0; border:none; background:none; color:var(--text); font-size:0.85rem; cursor:pointer; white-space:nowrap; font-family:inherit; }
+.mode-switch-row button + button { border-left:2px solid var(--frame); }
+.mode-switch-row button.on { background:var(--chip-bg); color:var(--chip-text); }
+.mode-switch-note { display:none; }
 `;
 
 function shell({ title, description, canonical, up, body, jsonLd }) {
@@ -278,15 +364,19 @@ function shell({ title, description, canonical, up, body, jsonLd }) {
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="${up}style.css">
+<meta name="theme-color" content="#290F0E">
+<script src="/theme.js?v=${ASSET_V}"></script>
+<link rel="stylesheet" href="${up}style.css?v=${ASSET_V}">
+<script src="/match_fit.js?v=${ASSET_V}" defer></script>
 <script src="/ga.js" defer></script>
 </head>
 <body>
-<header class="top"><a href="${up}"><div class="name">${esc(C.SITE_NAME)} <span class="brand">${esc(C.BRAND)}</span></div><div class="tag">${esc(C.TAGLINE)}</div></a></header>
+<header class="top-bar"><a href="${up}"><div class="name">${esc(C.SITE_NAME)} <span class="brand">${esc(C.BRAND)}</span></div><div class="tag">${esc(C.TAGLINE)}</div></a></header>
 <main>
 ${body}
 <footer><a href="${up}">오늘의 경기</a> ／ <a href="${up}ranking/">활약 순위</a> ／ <a href="${up}standings/">순위표</a> ／ <a href="${up}player/">선수 목록</a> ／ <a href="${up}about/">이 사이트에 대하여</a> ／ <a href="${up}privacy/">개인정보처리방침</a><br>경기 시간은 모두 한국 시간(KST)입니다. 데이터: API-Football<br>운영: <a href="https://shioya-soft.com/">Shioya Soft</a></footer>
 </main>
+<nav class="bottom-menu" aria-label="주요 메뉴"><a class="menu-btn" href="/">오늘의 경기</a><a class="menu-btn" href="/ranking/">활약 순위</a><a class="menu-btn" href="/standings/">순위표</a><a class="menu-btn" href="/player/">선수 목록</a></nav>
 </body>
 </html>
 `;
@@ -505,7 +595,7 @@ const teamGamesInSeason = teamId => finishedWithStats.filter(m => (m.home.id ===
 const seasonNeed = p => Math.max(1, Math.ceil(teamGamesInSeason(p.teamId) / 2));
 
 const rankTabs = (up, cur) => `<p class="tabs">${[['week', '주간', 'ranking/'], ['month', '월간', 'ranking/month/'], ['season', '시즌', 'ranking/season/']]
-    .map(([k, label, href]) => k === cur ? `<b>${label}</b>` : `<a href="${up}${href}">${label}</a>`).join(' ／ ')}</p>`;
+    .map(([k, label, href]) => k === cur ? `<b>${label}</b>` : `<a href="${up}${href}">${label}</a>`).join('')}</p>`;
 const MULT_NOTE = `<p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, EFL 챔피언십 1.04, 벨기에 1.03, 포르투갈·2. 분데스리가·튀르키예·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크·MLS 1.00, 컵 대회 등 0.95.</p>`;
 function periodTable(list, up) {
     return `<table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>경기</th><th>골</th><th>도움</th></tr>${list.map((e, i) => {
@@ -672,7 +762,7 @@ function standingsPage() {
         }).join('\n');
         return `<section class="stl" id="${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? ' hidden' : ''}>
 <h2>${esc(stName(c))} 순위표</h2>
-<p class="note">한국 시간 ${kst(keve(S.last).ymd + 'T03:00:00Z').month}월 ${kst(keve(S.last).ymd + 'T03:00:00Z').day}일 경기까지. 색으로 표시한 줄이 한국 선수 소속 클럽입니다.</p>
+<p class="note">한국 시간 ${kst(keve(S.last).ymd + 'T03:00:00Z').month}월 ${kst(keve(S.last).ymd + 'T03:00:00Z').day}일 경기까지. 클럽 이름 앞에 네모 표시가 있는 줄이 한국 선수 소속 클럽입니다.</p>
 <div class="tw"><table class="list st"><tr><th>순위</th><th>클럽</th><th>경기</th><th>승점</th><th>승-무-패</th><th>득실</th><th>최근 5경기</th></tr>
 ${rows}
 </table></div>
@@ -681,7 +771,7 @@ ${rows}
     };
     const body = `<p class="crumb"><a href="../">홈</a> › 순위표</p>
 <h1>해외 축구 순위표 (${SEASON_LABEL})</h1>
-<p class="lead">한국 선수가 뛰는 리그와 UEFA 대회의 순위표입니다(한국 시간 ${lastT.month}월 ${lastT.day}일 경기까지). 아래에서 리그를 고르면 전체 클럽의 순위를 볼 수 있고, 한국 선수 소속 클럽(${new Set(krClubs.map(x => x.r.id)).size}곳)은 색으로 표시했습니다.${firsts.length ? ` 지금 1위인 소속 클럽은 ${firsts.map(x => `${teamKo(x.r.id, x.r.team)}(${(playersByTeam.get(x.r.id) || []).map(p => p.nameKo).join('·')})`).join(', ')}입니다.` : ''} 매일 아침 업데이트.</p>
+<p class="lead">한국 선수가 뛰는 리그와 UEFA 대회의 순위표입니다(한국 시간 ${lastT.month}월 ${lastT.day}일 경기까지). 아래에서 리그를 고르면 전체 클럽의 순위를 볼 수 있고, 한국 선수 소속 클럽(${new Set(krClubs.map(x => x.r.id)).size}곳)은 클럽 이름 앞에 네모로 표시했습니다.${firsts.length ? ` 지금 1위인 소속 클럽은 ${firsts.map(x => `${teamKo(x.r.id, x.r.team)}(${(playersByTeam.get(x.r.id) || []).map(p => p.nameKo).join('·')})`).join(', ')}입니다.` : ''} 매일 아침 업데이트.</p>
 <div class="stbar">${stCodes.map((c, i) => `<a href="#${ST_SLUG[c]}" data-lg="${ST_SLUG[c]}"${i ? '' : ' class="on"'}>${esc(stName(c))}</a>`).join('')}</div>
 ${stCodes.map(card).join('\n')}
 <p class="note">순위·승점은 API-Football의 경기 결과를 바탕으로 이 사이트에서 계산했습니다. 승-무-패의 최근 5경기는 오른쪽이 가장 최근 경기, ↑↓는 1주일 전 순위와의 차이입니다. 출전권·강등 범위는 참고용이며, 컵 대회 결과 등에 따라 달라질 수 있습니다.</p>

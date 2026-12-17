@@ -22,6 +22,9 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 | ファイル | 役割 |
 |---|---|
 | `site_config.js` | URL・サイト名・キャッチコピー |
+| `public/theme.js` | ライト・ダーク（端末の設定に合わせる）・文字の大きさ・☰ のメニュー（サイトの目次）。日本版の theme.js を写して韓国語にしたもの（2026-12-18）。目次のページを足したら `SITE_INDEX` も直す |
+| `public/match_fit.js` | 対戦カードの長いチーム名を入る大きさまで小さくする（10px 未満なら2行）。日本版の match_card.js の fitMatchNames を写したもの |
+| 色・形の決まり | しおやソフトの19色だけ（元の一覧は `/Users/makishioya/companion/reference/design-palette.md`）。build_site.js の CSS で役割の色（--bg・--text・--sub・--line・--frame など）を使う。箱の入れ子をやめ、太い枠・色の帯・名札（Refind Self の雰囲気）。CSS・JS を変えたら build_site.js の `ASSET_V` を上げる（Cloudflare が長く残すため） |
 | `names_ko.js` | 選手・チーム・リーグのハングル表記（キーは API の番号）。2026-12-17 に韓国の資料と照合済み（docs/names_check.md） |
 | `data/players_kr.json` | 名簿（番号・所属・リーグ・名簿の時点の API 集計） |
 | `build_site.js` | ページを作る（API は使わない） |
