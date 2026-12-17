@@ -9,5 +9,5 @@ module.exports = {
     FULL_NAME: '해외파 일정 · 소금풋볼',
     TAGLINE: '해외파 한국 축구 선수 경기 일정·기록',
     // NAVER Search Advisor の所有確認（<meta name="naver-site-verification" content="…"> の content。秘密情報ではない）。空なら出さない
-    NAVER_SITE_VERIFICATION: '',
+    NAVER_SITE_VERIFICATION: '01a4eeb641a1be0473f8ce7afa597ae8c9029823',
 };
