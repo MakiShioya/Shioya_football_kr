@@ -395,7 +395,7 @@ ${rankTabs(up, 'week')}
 <h1>해외파 활약 순위 TOP${RANK_SIZE} (${weekLabel(wk)})</h1>
 <p class="lead">${weekLabel(wk)}(화~월) 경기에서 활약한 해외파 한국 선수 순위입니다.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
 <table class="list"><tr><th>순위</th><th>선수</th><th>점수</th><th>골</th><th>도움</th><th>출전</th></tr>${rows}</table>
-<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 주에 가장 좋았던 경기의 점수로 순위를 매깁니다(★). 출전 시간 제한은 없습니다. 같은 점수면 골+도움, 출전 시간 순. 매주 화요일 아침에 업데이트됩니다.</p>
+<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 주에 가장 좋았던 경기의 점수로 순위를 매깁니다(★). 출전 시간 제한은 없습니다. 같은 점수면 골+도움, 출전 시간 순. 매주 화요일 아침에 업데이트됩니다. 주간 순위는 ${firstWeekLabel()} 주부터 집계하고 있습니다.</p>
 <p class="note">대회 계수: 프리미어리그·챔피언스리그 1.10, 라리가 1.09, 분데스리가 1.08, 유로파리그 1.05, EFL 챔피언십 1.04, 벨기에 1.03, 포르투갈·2. 분데스리가·튀르키예·컨퍼런스리그 1.02, 스코틀랜드·오스트리아·스위스·덴마크·MLS 1.00, 컵 대회 등 0.95.</p>
 ${nav}
 <h2>지난 순위</h2>
@@ -467,7 +467,7 @@ ${rankTabs(up, 'month')}
 <h1>해외파 월간 활약 순위 (${monthLabel(ym)})</h1>
 <p class="lead">${monthLabel(ym)} 경기에서 활약한 해외파 한국 선수 순위입니다${ongoing ? '(어제 경기까지의 중간 집계)' : ''}.${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
 ${periodTable(list, up)}
-<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 달에 평점이 있는 경기의 평균으로 순위를 매깁니다. ${MONTH_MIN}경기 미만이면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ ${MONTH_MIN})을 곱합니다. 출전 시간 제한은 없습니다. 매일 아침 업데이트됩니다.</p>
+<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 그 달에 평점이 있는 경기의 평균으로 순위를 매깁니다. ${MONTH_MIN}경기 미만이면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ ${MONTH_MIN})을 곱합니다. 출전 시간 제한은 없습니다. 매일 아침 업데이트됩니다. 월간 순위는 ${monthLabel(months[months.length - 1])}부터 집계하고 있습니다.</p>
 ${MULT_NOTE}
 ${nav}
 <h2>지난 순위</h2>
@@ -484,7 +484,7 @@ ${rankTabs(up, 'season')}
 <h1>해외파 시즌 활약 순위 (${SEASON_LABEL} 시즌)</h1>
 <p class="lead">${SEASON_LABEL} 시즌(2026년 7월~) 해외파 한국 선수의 활약 순위입니다(어제 경기까지).${top ? ` 1위는 ${esc(top.nameKo)}(${esc(teamKo(top.teamId, top.team))}).` : ''}</p>
 ${periodTable(list, up)}
-<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 시즌 동안 평점이 있는 경기의 평균으로 순위를 매깁니다. 소속 팀 경기 수의 절반에 못 미치면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ 기준)을 곱합니다. 출전 시간 제한은 없습니다. MLS 선수도 2026년 7월 이후 경기로 계산합니다. 매일 아침 업데이트됩니다.</p>
+<p class="note">순위 기준: 경기별 점수 = 평점(API-Football 제공) × 대회 계수. 시즌 동안 평점이 있는 경기의 평균으로 순위를 매깁니다. 소속 팀 경기 수의 절반에 못 미치면 점수에 보정(0.8 + 0.2 × 출전 경기 ÷ 기준)을 곱합니다. 출전 시간 제한은 없습니다. MLS 선수도 2026년 7월 이후 경기로 계산합니다. 매일 아침 업데이트됩니다. 시즌 순위는 2026-27 시즌부터 집계하고 있습니다.</p>
 ${MULT_NOTE}`;
     return shell({ title: `해외파 시즌 활약 순위 (${SEASON_LABEL}) | ${C.FULL_NAME}`,
         description: `${SEASON_LABEL} 시즌 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점 평균·골·도움으로 정리했습니다.`, canonical: `${C.SITE}/ranking/season/`, up, body });
