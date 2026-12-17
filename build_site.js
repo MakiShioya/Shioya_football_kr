@@ -258,7 +258,7 @@ ${dayBlock('내일', addDays(todayKst, 1))}
 ${dayBlock('어제', addDays(todayKst, -1))}
 ${closedWeeks.length ? `<h2>지난주 활약 순위 (${weekLabel(closedWeeks[0])})</h2>
 <ol>${rankingOf(closedWeeks[0]).slice(0, 3).map(e => { const p = playerById.get(e.id); return `<li>${playerLink(p, '')} · ${esc(teamKo(p.teamId, p.team))} · 점수 ${e.score.toFixed(2)}${e.goals ? ` · ${e.goals}골` : ''}${e.assists ? ` · ${e.assists}도움` : ''}</li>`; }).join('')}</ol>
-<p class="note"><a href="ranking/">TOP${RANK_SIZE} 전체 보기</a></p>` : ''}
+<p class="note"><a href="ranking/">TOP${RANK_SIZE} 전체 보기</a> ／ <a href="ranking/month/">월간 순위</a> ／ <a href="ranking/season/">시즌 순위</a></p>` : ''}
 <h2>선수별 페이지</h2>
 ${playerGroups('')}`;
     return shell({ title: `해외파 경기 일정 | ${C.FULL_NAME}`, description: `손흥민·이강인·김민재 등 해외파 한국 선수 ${built.length}명의 오늘 경기 일정과 결과를 한국 시간으로 확인하세요.`,
@@ -526,7 +526,7 @@ function aboutPage() {
 <h1>이 사이트에 대하여</h1>
 <h2>어떤 사이트인가요</h2>
 <p>${esc(C.FULL_NAME)}은 유럽 리그와 MLS에서 뛰는 한국 선수 ${players.length}명의 경기 일정과 기록을 한국 시간으로 정리한 사이트입니다. 매일 아침 자동으로 업데이트됩니다.</p>
-<p>오늘·내일·어제 경기는 <a href="../">홈</a>에서, 선수별 일정과 시즌 기록은 <a href="../player/">선수 목록</a>에서, 주간 활약 순위는 <a href="../ranking/">활약 순위</a>에서 볼 수 있습니다.</p>
+<p>오늘·내일·어제 경기는 <a href="../">홈</a>에서, 선수별 일정과 시즌 기록은 <a href="../player/">선수 목록</a>에서, 주간·월간·시즌 활약 순위는 <a href="../ranking/">활약 순위</a>에서 볼 수 있습니다.</p>
 <h2>데이터 출처와 주의 사항</h2>
 <p>경기 일정·결과·선수 기록은 축구 데이터 서비스 API-Football(API-Sports)에서 가져옵니다. 평점도 이 서비스의 수치입니다. 데이터 사정으로 일부 경기 기록이 빠지거나, 다른 사이트와 숫자가 다를 수 있습니다.</p>
 <p>활약 순위는 경기 평점에 리그·대회별 계수를 곱해 계산합니다. 자세한 기준은 <a href="../ranking/">활약 순위</a> 페이지에 적어 두었습니다.</p>
