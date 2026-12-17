@@ -224,3 +224,4 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 - 確認：手元で node build_site.js（変わったのは ASSET_V と下の行だけ＋新しい terms/）。スマホ幅（375px）で /terms/ を表示、横のはみ出しなし。
 - 気づいたこと：韓国版の robots.txt は全部許可で、日本版のように AI の学習用のロボットを断っていない（日本版は Cloudflare の代理が付けている。韓国版は DNS のみ）。
 - 公開：塩谷さんの「公開して」で、作業フォルダのコミット 06de29c を main に取り込み（早送り）push。GitHub Pages の公開が成功し、本番の /terms/ が 200 で第4条があること、トップの下の行と theme.js に「이용약관」があることを curl で確認。
+- 塩谷さん「（AI の学習用のロボットを）断る」→ build_site.js が書く robots.txt に、日本版（Cloudflare が付けている）と同じ32の AI 用ロボットの Disallow と「Content-Signal: search=yes,ai-train=no」、利用規約の URL を足した。Google・NAVER（Yeti）などの検索エンジンは User-agent: * の Allow のまま。コミット e053640 を公開し、本番の robots.txt に32行の Disallow があることを curl で確認。
