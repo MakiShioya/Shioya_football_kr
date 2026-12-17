@@ -208,7 +208,8 @@ function shell({ title, description, canonical, up, body, jsonLd }) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="${canonical}">
 <meta property="og:site_name" content="${esc(C.FULL_NAME)}">
-<meta property="og:locale" content="ko_KR">${jsonLd ? `
+<meta property="og:locale" content="ko_KR">${C.NAVER_SITE_VERIFICATION ? `
+<meta name="naver-site-verification" content="${esc(C.NAVER_SITE_VERIFICATION)}">` : ''}${jsonLd ? `
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
 <link rel="stylesheet" href="${up}style.css">
 </head>
