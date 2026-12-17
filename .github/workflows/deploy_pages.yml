@@ -15,7 +15,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry1.outputs.page_url || steps.deployment_retry2.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,5 +23,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./public
+      # GitHub 側の一時的な不調で失敗することがある（2026-12-17 に1回）ので、日本版と同じく2回まで待って取り直す
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment_retry1
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deployment_retry1.outcome == 'failure'
+        run: sleep 180
+      - id: deployment_retry2
+        if: steps.deployment_retry1.outcome == 'failure'
         uses: actions/deploy-pages@v4

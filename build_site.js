@@ -211,6 +211,9 @@ function shell({ title, description, canonical, up, body, jsonLd }) {
 <meta property="og:locale" content="ko_KR">${C.NAVER_SITE_VERIFICATION ? `
 <meta name="naver-site-verification" content="${esc(C.NAVER_SITE_VERIFICATION)}">` : ''}${jsonLd ? `
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="${up}style.css">
 </head>
 <body>
