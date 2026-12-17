@@ -32,6 +32,7 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 | `data_raw/` | API の返事（git 管理外・非公開） |
 | `tools/build_font_slices.py` | 手書き風のハングルフォント Gaegu（OFL。元は `font_src/`、ttf は git 管理外）を `public/font/split/gaegu-<400|700>.<番号>.woff2` に分け、`data/font_faces.css`（build_site.js が style.css の先頭に入れる）を作る。Gaegu のハングルは 2,350字（よく使う字の全部）で、全部どこかのファイルに入るので、選手が増えても作り直さなくてよい。実行は `.venv/bin/python tools/build_font_slices.py`（.venv に fonttools・brotli） |
 | 순위표・試合の日付 | `/standings/` は日本版の `public/data/standings/standings.json` と `standings_config.js` を読んで作る（API なし。2026-12-17〜）。試合結果も日本版の `matches_*.json` で上書きする。朝6時前の試合は前日の試合（`keve()`、表示「새벽 5:00(18일)」） |
+| robots.txt | build_site.js の `AI_TRAIN_BOTS` で AI の学習用のロボットを断る（日本版と同じ一覧。2026-12-18〜）。利用規約は /terms/（build_site.js の termsPage） |
 | `daily_update.sh` | 毎朝の更新（日本版の 09:01 の更新が終わるのを最大40分待つ → 日程 → 成績（30日前〜昨日、1回最大40回。無料版では8回・10回は残す。取れない分は次の朝）→ ページ生成 → public と data を commit・pull --rebase・push）。ログ `daily_update.log`。**追跡ファイルに未コミットの変更を残すと pull --rebase が止まり、公開が止まる** |
 | `tools/launchd/com.shioyasoft.football-kr.update.plist` | 毎朝 09:30 に daily_update.sh を動かす launchd の設定（~/Library/LaunchAgents に入れて使う） |
 
