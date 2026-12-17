@@ -193,8 +193,9 @@ function matchCard(m, up, withDate = false) {
     const side = id => krTeams.includes(id) ? (playersByTeam.get(id) || []) : [];
     const kr = krTeams.flatMap(id => playersByTeam.get(id));
     const live = LIVE.includes(m.status) ? '<span class="live-badge">경기 중</span>' : '';
+    // 結果のネタバレ防止（2026-12-18 塩谷さん）：終わった試合・試合中はスコアと成績を隠し、「결과」を押すと見せる（日本版と同じ）
     const center = FINISHED.includes(m.status) || LIVE.includes(m.status)
-        ? `<span class="m-chip">${m.gh ?? '-'} - ${m.ga ?? '-'}</span>`
+        ? `<span class="m-chip m-score">${m.gh ?? '-'} - ${m.ga ?? '-'}</span><button type="button" class="spoiler-btn" onclick="this.closest('.match-card').classList.add('show-score')">${LIVE.includes(m.status) ? '스코어' : '결과'}</button>`
         : (CANCELLED.includes(m.status) ? '<span class="m-state">연기/취소</span>' : '<span class="m-chip">VS</span>');
     const statLine = statsByFixture.get(m.id) ? kr.map(p => {
         const r = statsByFixture.get(m.id).find(x => x.playerId === p.id);
@@ -216,7 +217,7 @@ function matchCard(m, up, withDate = false) {
 }
 
 // 共通の CSS・JS の読み込みに付ける版の印（Cloudflare が CSS・JS を長く残すため。変えたら上げる）
-const ASSET_V = '2026121801';
+const ASSET_V = '2026121802';
 const CSS = `
 /* 色：しおやソフトの19色だけ（2026-12-18 韓国版にも。元の一覧は日本版と同じ companion/reference/design-palette.md）。
    ページでは役割の色（--bg など）だけを使う。ライト＝1番の地、ダーク＝2番の地（theme.js が html の data-mode を決める） */
@@ -272,6 +273,9 @@ h2 { font-size:1.05rem; margin:20px 0 6px; padding-bottom:4px; border-bottom:2px
 .m-name.two-line { white-space:normal; }
 .m-name .seg { display:inline-block; }
 .m-center { text-align:center; }
+.m-score { display:none !important; } .show-score .m-score { display:inline-block !important; } .show-score .spoiler-btn { display:none; }
+.match-card:not(.show-score) .m-stat { display:none; }
+.spoiler-btn { background:none; border:2px solid var(--frame); color:var(--text); border-radius:6px; padding:0 6px; font-size:0.78rem; line-height:1.4; cursor:pointer; font-family:inherit; }
 .m-chip { display:inline-block; background:var(--chip-bg); color:var(--chip-text); border-radius:5px; font-size:0.85rem; padding:0 6px; line-height:1.5; white-space:nowrap; font-weight:700; }
 .m-state { font-size:0.75rem; color:var(--sub); white-space:nowrap; }
 .m-pls { display:grid; grid-template-columns:minmax(0,1fr) 3.5rem minmax(0,1fr); margin-top:2px; }
