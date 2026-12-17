@@ -221,12 +221,13 @@ function shell({ title, description, canonical, up, body, jsonLd }) {
 <link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="${up}style.css">
+<script src="/ga.js" defer></script>
 </head>
 <body>
 <header class="top"><a href="${up}"><div class="name">${esc(C.SITE_NAME)} <span class="brand">${esc(C.BRAND)}</span></div><div class="tag">${esc(C.TAGLINE)}</div></a></header>
 <main>
 ${body}
-<footer><a href="${up}">오늘의 경기</a> ／ <a href="${up}ranking/">활약 순위</a> ／ <a href="${up}player/">선수 목록</a> ／ <a href="${up}about/">이 사이트에 대하여</a><br>경기 시간은 모두 한국 시간(KST)입니다. 데이터: API-Football<br>운영: <a href="https://shioya-soft.com/">Shioya Soft</a></footer>
+<footer><a href="${up}">오늘의 경기</a> ／ <a href="${up}ranking/">활약 순위</a> ／ <a href="${up}player/">선수 목록</a> ／ <a href="${up}about/">이 사이트에 대하여</a> ／ <a href="${up}privacy/">개인정보처리방침</a><br>경기 시간은 모두 한국 시간(KST)입니다. 데이터: API-Football<br>운영: <a href="https://shioya-soft.com/">Shioya Soft</a></footer>
 </main>
 </body>
 </html>
@@ -560,6 +561,43 @@ function aboutPage() {
 }
 fs.mkdirSync(path.join(PUB, 'about'), { recursive: true });
 changed += writeIfChanged(path.join(PUB, 'about', 'index.html'), aboutPage());
+// 「개인정보처리방침」（プライバシーポリシー。Google アナリティクスを使うため。2026-12-17〜。塩谷さんの確認前の文案から）
+function privacyPage() {
+    const body = `<p class="crumb"><a href="../">홈</a> › 개인정보처리방침</p>
+<h1>개인정보처리방침</h1>
+<p>${esc(C.FULL_NAME)}(${esc(C.SITE)}, 이하 "사이트")는 Shioya Soft가 운영합니다. 사이트는 이용자의 개인정보를 소중히 여기며, 다음과 같이 처리합니다.</p>
+<h2>1. 수집하는 정보</h2>
+<p>사이트에는 회원 가입이나 로그인 기능이 없으며, 이름·이메일 주소 등 이용자를 직접 알아볼 수 있는 정보는 수집하지 않습니다.</p>
+<h2>2. 방문 통계(Google 애널리틱스)</h2>
+<p>사이트 이용 현황을 파악하고 개선하기 위해 Google LLC의 Google 애널리틱스를 사용합니다. Google 애널리틱스는 쿠키를 이용해 방문한 페이지, 머문 시간, 대략적인 지역, 기기·브라우저 종류, 유입 경로 등의 정보를 수집합니다. 이 정보로 개인을 식별하지 않으며, 수집된 정보는 Google의 서버(해외 포함)에서 저장·처리됩니다.</p>
+<p>쿠키는 브라우저 설정에서 거부할 수 있으며, <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google 애널리틱스 차단 브라우저 부가 기능</a>으로 수집을 막을 수도 있습니다. Google의 데이터 처리에 대해서는 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" rel="noopener">Google이 파트너 사이트의 정보를 사용하는 방법</a>과 <a href="https://policies.google.com/privacy?hl=ko" rel="noopener">Google 개인정보처리방침</a>을 확인해 주세요.</p>
+<h2>3. 외부 사이트</h2>
+<p>사이트에서 연결되는 외부 사이트의 개인정보 처리는 각 사이트의 방침을 따릅니다.</p>
+<h2>4. 방침의 변경</h2>
+<p>이 방침을 바꿀 때는 이 페이지에 게시합니다.</p>
+<h2>5. 문의</h2>
+<p>운영: <a href="https://shioya-soft.com/">Shioya Soft</a><br>문의: info@shioya-soft.com</p>
+<p>시행일: 2026년 12월 17일</p>`;
+    return shell({ title: `개인정보처리방침 | ${C.FULL_NAME}`, description: `${C.FULL_NAME}의 개인정보처리방침입니다. 방문 통계(Google 애널리틱스)와 쿠키의 사용에 대해 설명합니다.`,
+        canonical: `${C.SITE}/privacy/`, up: '../', body });
+}
+fs.mkdirSync(path.join(PUB, 'privacy'), { recursive: true });
+changed += writeIfChanged(path.join(PUB, 'privacy', 'index.html'), privacyPage());
+// アクセス解析の読み込み（全ページが /ga.js を読む。kr.shioya-soft.com でだけ、GA_ID があるときだけ動く）
+changed += writeIfChanged(path.join(PUB, 'ga.js'), `// ga.js：アクセス解析（Google アナリティクス 4）。build_site.js が site_config.js の GA_ID から作る（手で直さない）
+(function () {
+    var GA_ID = ${JSON.stringify(C.GA_ID || '')};
+    if (!GA_ID || location.hostname !== ${JSON.stringify(new URL(C.SITE).host)}) return;
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', GA_ID);
+})();
+`);
 // 公開用：独自ドメイン（GitHub Pages が読む）と robots.txt
 changed += writeIfChanged(path.join(PUB, 'CNAME'), new URL(C.SITE).host + '\n');
 changed += writeIfChanged(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.SITE}/sitemap.xml\n`);
