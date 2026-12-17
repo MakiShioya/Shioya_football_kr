@@ -552,7 +552,7 @@ function aboutPage() {
 <p>경기 일정·결과·선수 기록은 축구 데이터 서비스 API-Football(API-Sports)에서 가져옵니다. 평점도 이 서비스의 수치입니다. 데이터 사정으로 일부 경기 기록이 빠지거나, 다른 사이트와 숫자가 다를 수 있습니다.</p>
 <p>활약 순위는 경기 평점에 리그·대회별 계수를 곱해 계산합니다. 자세한 기준은 <a href="../ranking/">활약 순위</a> 페이지에 적어 두었습니다.</p>
 <h2>운영자 · 문의</h2>
-<p>운영: <a href="https://shioya-soft.com/">Shioya Soft</a> (개인이 운영하는 사이트입니다)<br>문의: <a href="https://shioya-soft.com/support/">Shioya Soft 지원 페이지</a></p>`;
+<p>운영: <a href="https://shioya-soft.com/">Shioya Soft</a><br>문의: <a href="https://shioya-soft.com/support/">Shioya Soft 지원 페이지</a></p>`;
     return shell({ title: `이 사이트에 대하여 | ${C.FULL_NAME}`, description: `${C.FULL_NAME}의 운영자, 데이터 출처, 활약 순위 계산 방법을 소개합니다.`,
         canonical: `${C.SITE}/about/`, up: '../', body,
         jsonLd: { '@context': 'https://schema.org', '@type': 'AboutPage', name: '이 사이트에 대하여', url: `${C.SITE}/about/`, inLanguage: 'ko',
