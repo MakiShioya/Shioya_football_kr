@@ -147,3 +147,5 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 3. `.github/workflows/deploy_pages.yml`：main への push のたびに public/ を Pages に公開（日本版の形から、Web 版への差し替えの段を除いた物）。
 4. daily_update.sh の最後に commit と push を追加（pull --rebase してから push、3回まで）。リモートが無い間は commit だけ、最初の commit が無い間は何もしない。
 5. 入れるファイルの確認：約980件（data/stats 881、public 約75、ほかスクリプトと docs）。API キーの文字列そのものでファイルを探して、どこにも無いことを確認（ファイル名だけ出す形で、キーは表示していない）。data_raw・font_src の ttf・.venv・.claude・ログは .gitignore で外す。
+6. 塩谷さんの了承を得て、最初の commit（c40ec89）→ `gh repo create MakiShioya/Shioya_football_kr --public --source . --remote origin` → `gh api -X POST repos/…/pages -f build_type=workflow`（Actions で公開する設定）→ push → `gh api -X PUT repos/…/pages -f cname=kr.shioya-soft.com`（Actions で公開するときは CNAME ファイルではなく、この設定で独自ドメインを決める）。公開の Actions は23秒で成功。
+7. 残り：Cloudflare に `kr` の CNAME（makishioya.github.io）を塩谷さんが足す → GitHub が HTTPS の証明書を作る → 表示の確認 → Search Console。
