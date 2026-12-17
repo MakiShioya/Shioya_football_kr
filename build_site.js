@@ -438,7 +438,7 @@ function periodRanking(from, to, needOf) {
 // 月（1日〜月末。今月は昨日までの途中経過）
 const monthEnd = ym => addDays(`${ym.slice(0, 4)}-${String(+ym.slice(5, 7) + 1).padStart(2, '0')}-01`.replace(/-13-01$/, '-01-01').replace(/^(\d{4})(?=-01-01$)/, y => ym.slice(5, 7) === '12' ? String(+y + 1) : y), -1);
 const thisMonth = todayKst.slice(0, 7);
-const months = [...new Set(finishedWithStats.map(m => dayOf(m).slice(0, 7)))].filter(ym => ym >= SEASON_FROM.slice(0, 7) && ym <= thisMonth)
+const months = [...new Set(finishedWithStats.map(m => dayOf(m).slice(0, 7)))].filter(ym => ym <= thisMonth)
     .filter(ym => periodRanking(`${ym}-01`, monthEnd(ym), () => MONTH_MIN).length >= 5).sort().reverse();
 const monthLabel = ym => `${+ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
 // シーズンの基準：所属チームの、期間内の終わった試合（成績のある試合）の半分
@@ -490,8 +490,10 @@ ${MULT_NOTE}`;
         description: `${SEASON_LABEL} 시즌 해외파 한국 선수 활약 순위.${top ? ` 1위 ${top.nameKo}` : ''} 평점 평균·골·도움으로 정리했습니다.`, canonical: `${C.SITE}/ranking/season/`, up, body });
 }
 
-// 選手ページの「활약 순위」：シーズンの順位、週間1位・月間1位の回数（月間は終わった月だけ数える。2026-12-17〜）
+// 選手ページの「활약 순위」：シーズンの順位、週間1位・月間1位の回数（シーズンで分けない累計。月間は終わった月だけ。集計の始まりを明記。2026-12-17〜）
 let seasonListCache = null;
+const firstWeekLabel = () => { const wk = closedWeeks[closedWeeks.length - 1]; return wk ? `${+wk.slice(0, 4)}년 ${weekLabel(wk).split('~')[0]}` : '-'; };
+const firstMonthLabel = () => { const ym = months.filter(m => m !== thisMonth).slice(-1)[0]; return ym ? monthLabel(ym) : '-'; };
 function rankSummary(p) {
     const up = '../../';
     seasonListCache = seasonListCache || periodRanking(SEASON_FROM, todayKst, seasonNeed);
@@ -502,9 +504,10 @@ function rankSummary(p) {
     return `<h2>활약 순위</h2>
 <table class="prof">
 <tr><th>${SEASON_LABEL} 시즌</th><td>${e ? `<b>${i + 1}위</b> / ${seasonListCache.length}명 (점수 ${e.score.toFixed(2)})` : '평점 기록 없음'} <span class="note"><a href="${up}ranking/season/">시즌 순위 보기</a></span></td></tr>
-<tr><th>주간 1위</th><td><b>${weekWins.length}회</b>${links(weekWins, wk => `ranking/${wk}/`, weekLabel)}</td></tr>
-<tr><th>월간 1위</th><td><b>${monthWins.length}회</b>${links(monthWins, ym => `ranking/month/${ym}/`, monthLabel)}</td></tr>
-</table>`;
+<tr><th>주간 1위 (누적)</th><td><b>${weekWins.length}회</b>${links(weekWins, wk => `ranking/${wk}/`, wk => `${+wk.slice(0, 4)}년 ${weekLabel(wk)}`)}</td></tr>
+<tr><th>월간 1위 (누적)</th><td><b>${monthWins.length}회</b>${links(monthWins, ym => `ranking/month/${ym}/`, monthLabel)}</td></tr>
+</table>
+<p class="note">주간·월간 1위 횟수는 시즌 구분 없이 누적입니다. 주간은 ${firstWeekLabel()} 주부터, 월간은 ${firstMonthLabel()}부터 집계했습니다(월간은 끝난 달만).</p>`;
 }
 
 // ---------- 書き出し ----------
