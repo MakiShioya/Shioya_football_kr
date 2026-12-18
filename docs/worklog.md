@@ -243,3 +243,7 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 - 本番に向けたアプリ（npx cap copy ios、page.html の SITE は本番）をシミュレーターで確認：トップ・お気に入り・選手ページ。
 - スクリーンショット：`xcrun simctl status_bar … override --time 9:41 …` で上の帯をそろえ、ホーム画面から `xcrun simctl launch … -screenshotMode` で起動（他のアプリから開くと左上に「◀ しおやFootball」の戻る印が出るため）、`xcrun simctl io … screenshot` で5枚 → data_raw/app-store-screenshots/。撮った後 status_bar clear。
 - アーカイブ：`xcodebuild … -configuration Release -destination 'generic/platform=iOS' -archivePath "~/Library/Developer/Xcode/Archives/2026-12-19/해외파 일정 1.0.0.xcarchive" -allowProvisioningUpdates archive` → 成功。
+
+## 2026-12-19 01:11 アップロード（塩谷さんの操作）
+- Organizer の Distribute App で、Xcode が App Store Connect に App を作る画面が出た（Name が「App」、Primary Language が Japanese になっていた → 名前・SKU shioyafootball-kr・Korean に直してもらった）。bundle ID の登録・新規 App の作成もこの画面でまとめて済んだ。
+- 「Upload completed with warnings」：iOS 26.5 SDK で作ったので、2027年4月からは Xcode 27（iOS 27 SDK）以降で作らないと出せなくなる、という予告。今回の提出には影響なし。2027年4月より前に Xcode を上げる（日本版も同じ）。
