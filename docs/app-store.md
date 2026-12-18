@@ -37,7 +37,8 @@
 - スクリーンショット 5枚（1206×2622、時刻 9:41 にそろえた）：`/Users/makishioya/Shioya_football_kr/data_raw/app-store-screenshots/`（git 管理外）。1-top（お気に入りあり）・2-player・3-standings・4-ranking・5-players。
 - アーカイブ：`~/Library/Developer/Xcode/Archives/2026-12-19/해외파 일정 1.0.0.xcarchive`（bundle ID com.shioyasoft.football.kr、1.0.0（1）、ITSAppUsesNonExemptEncryption=false を確認）。署名は開発用の「*」のプロファイルなので、配布用の署名は Organizer の Distribute App で自動で付く。
 - 2026-12-19 01:11 アップロード済み（Organizer の画面で Xcode が App Store Connect に App を作った＝B の 1〜3 は済み）。「iOS 27 SDK が 2027年4月から必要」の予告が出たが、今回は影響なし。
-- 残り：B の 4 から（ビルドの処理が終わるのを待って、App の情報・バージョンのページ・審査へ提出）。
+- 2026-12-19 深夜 審査へ提出済み（塩谷さん）。結果待ち。
+- 次回の注意：審査の連絡先の電話番号は +81 から（先頭の 0 を取る）。説明文に「■」「☆」は使えない。Distribute App で App を作る画面が出たら、Name・SKU・言語を直す。
 
 ## 手元で試す（本番の theme.js が古い間）
 
