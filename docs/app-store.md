@@ -30,6 +30,14 @@
 - `ios/App/App/SceneDelegate.swift`：最初の画面を ViewController に。
 - `tools/make_app_icons.py`：アイコン（日本版アプリのアイコンの国旗を太極旗に）と起動の絵（#290F0E 一色）を作る。
 
+## 今の状況（2026-12-19 01:10）
+
+- Web 側は公開済み（main ddc1bee。本番の theme.js にアプリ用の部分、/privacy/ に「3. iPhone 앱」）。
+- 本番に向けたアプリをシミュレーターで確認済み。
+- スクリーンショット 5枚（1206×2622、時刻 9:41 にそろえた）：`/Users/makishioya/Shioya_football_kr/data_raw/app-store-screenshots/`（git 管理外）。1-top（お気に入りあり）・2-player・3-standings・4-ranking・5-players。
+- アーカイブ：`~/Library/Developer/Xcode/Archives/2026-12-19/해외파 일정 1.0.0.xcarchive`（bundle ID com.shioyasoft.football.kr、1.0.0（1）、ITSAppUsesNonExemptEncryption=false を確認）。署名は開発用の「*」のプロファイルなので、配布用の署名は Organizer の Distribute App で自動で付く。
+- 残り：塩谷さんの手続き（下の B の 1 から）。
+
 ## 手元で試す（本番の theme.js が古い間）
 
 1. 作業フォルダで `node build_site.js`（ページを作り直す。試した後は `git checkout -- public`（theme.js 以外）で戻す。毎朝の更新とぶつからないよう、生成したページはコミットしない）。

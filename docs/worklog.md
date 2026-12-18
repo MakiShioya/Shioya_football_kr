@@ -236,3 +236,10 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 - 見つけて直したこと：(1) 左の端からなぞって戻ると、前の画面が保存された状態で出て JS が動き直さず、お気に入りが反映されない → pageshow（persisted）で描き直し、app-wait も外す。(2) 画面を移った直後の1回目のタップが効かないことが2回あった → 重ねる「前の画面の写し」がタップを受け止めていたと見て、写しの isUserInteractionEnabled を false に。直した後は効いた（日本版の ViewController.swift にも同じ作りがあるので、日本版でも起きているかもしれない）。
 - 生成したページ（public の theme.js 以外）はコミットしていない（毎朝の更新とぶつからないよう。公開のときに本体で作り直す）。
 - 次：「公開して」の後に Web を公開 → 本番向けのアプリで確認 → スクリーンショット → アーカイブ → 塩谷さんが App Store Connect で手続き（docs/app-store.md）。
+
+## 2026-12-19 01:00 公開・スクリーンショット・アーカイブ
+- 塩谷さん「公開してください。これからは、特別重大な事項がある時以外は私に確認を取らないで公開して欲しい」→ companion/CLAUDE.md のルール4・hobby-dev.md・~/.claude/CLAUDE.md に記録。
+- 公開：main を pull --rebase（変化なし）→ claude/kr-app を ff で main に（70ad173）→ 本体で node build_site.js（61 ファイル）→ commit ddc1bee・push → Deploy 成功。本番の theme.js?v=2026121901 にアプリ用の部分、/privacy/ に「3. iPhone 앱」を確認。
+- 本番に向けたアプリ（npx cap copy ios、page.html の SITE は本番）をシミュレーターで確認：トップ・お気に入り・選手ページ。
+- スクリーンショット：`xcrun simctl status_bar … override --time 9:41 …` で上の帯をそろえ、ホーム画面から `xcrun simctl launch … -screenshotMode` で起動（他のアプリから開くと左上に「◀ しおやFootball」の戻る印が出るため）、`xcrun simctl io … screenshot` で5枚 → data_raw/app-store-screenshots/。撮った後 status_bar clear。
+- アーカイブ：`xcodebuild … -configuration Release -destination 'generic/platform=iOS' -archivePath "~/Library/Developer/Xcode/Archives/2026-12-19/해외파 일정 1.0.0.xcarchive" -allowProvisioningUpdates archive` → 成功。
