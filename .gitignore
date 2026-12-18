@@ -5,3 +5,8 @@ data_raw/
 .venv/
 font_src/*.ttf
 .claude/
+
+# アプリ（Capacitor）：app/ に写す物（tools/prepare_app.js）
+app/theme.js
+app/style.css
+app/match_fit.js

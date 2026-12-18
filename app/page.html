@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>해외파 일정</title>
+<!--
+  アプリ（iOS）の枠ページ（2026-12-19。日本版 Shioya_football2/public/page.html と同じ「やり方B」）。
+  韓国版はどのページも毎朝作り直すので、開くたびに本番から出来上がったページを取ってきて、この枠の中で表示する。
+  ・page.html?p=/player/son-heung-min/ のように、本番の住所（/ から）を p に入れて開く（theme.js の appUrl が作る）
+  ・取ってきたページに <base> を足すので、ページの中の CSS・JS・画像・リンクは本番の物になる（Web と同じ見た目・同じ仕組み）
+  ・ここで読む theme.js・style.css は、電波が無いときの知らせのための写し（tools/prepare_app.js）
+-->
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<style>
+.pg-msg { padding:2rem 1rem; text-align:center; color:var(--sub); }
+.pg-msg button { margin-top:1rem; padding:6px 16px; border:2px solid var(--frame); border-radius:6px; background:none; color:var(--text); font-size:0.9rem; font-family:inherit; }
+</style>
+</head>
+<body>
+<header class="top-bar"><a href="/"><div class="name">해외파 일정 <span class="brand">소금풋볼</span></div><div class="tag">해외파 한국 축구 선수 경기 일정·기록</div></a></header>
+<main><p class="pg-msg" id="pg-msg">불러오는 중…</p></main>
+<nav class="bottom-menu" aria-label="주요 메뉴"><a class="menu-btn" href="/">오늘의 경기</a><a class="menu-btn" href="/ranking/">활약 순위</a><a class="menu-btn" href="/standings/">순위표</a><a class="menu-btn" href="/player/">선수 목록</a></nav>
+<script>
+(function () {
+    var SITE = 'https://kr.shioya-soft.com';
+    var m = location.search.match(/[?&]p=([^&]*)/);
+    var p = '/';
+    try { if (m) p = decodeURIComponent(m[1]); } catch (e) { /* 一番上へ */ }
+    if (p.charAt(0) !== '/' || p.charAt(1) === '/') p = '/'; // 自分のサイトの中だけ
+    var url = SITE + p;
+    var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
+    // 切り替える前に、新しいページの CSS・JS・最初の字を読み込んでおく（ちらつかないように。最長 2.5 秒）
+    function preload(html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var items = [];
+        doc.querySelectorAll('link[rel="stylesheet"][href]').forEach(function (e) { items.push(['style', e.getAttribute('href'), false]); });
+        doc.querySelectorAll('script[src]:not([defer]):not([async])').forEach(function (e) { items.push(['script', e.getAttribute('src'), false]); });
+        var waits = items.map(function (it) {
+            return new Promise(function (done) {
+                var l = document.createElement('link');
+                l.rel = 'preload'; l.as = it[0]; l.href = new URL(it[1], url).href;
+                if (it[2]) l.crossOrigin = 'anonymous';
+                l.onload = l.onerror = function () { done(); };
+                document.head.appendChild(l);
+            });
+        });
+        return Promise.race([Promise.all(waits), new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { return html; });
+    }
+    fetch(url, { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(preload)
+        .then(function (html) {
+            var bg = getComputedStyle(document.body).backgroundColor;
+            var head = '<base href="' + esc(url) + '">'
+                + '<style>html{background:' + bg + '}</style>'
+                + '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">';
+            html = html.replace(/<meta name="viewport"[^>]*>/gi, '');
+            html = html.replace(/<head[^>]*>/i, function (h) { return h + head; });
+            document.open();
+            document.write(html);
+            document.close();
+        })
+        .catch(function () {
+            if (window.shioyaReady) window.shioyaReady(); // ロード画面を閉じて、知らせを見せる
+            var msg = document.getElementById('pg-msg');
+            msg.innerHTML = '불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.<br>'
+                + '<button type="button" onclick="location.reload()">다시 시도</button>';
+        });
+})();
+</script>
+</body>
+</html>

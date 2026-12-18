@@ -1,0 +1,15 @@
+{
+  "name": "shioya-football-kr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "韓国版しおやフットボール（해외파 일정 · 소금풋볼）の iOS アプリ（Capacitor）",
+  "scripts": {
+    "capacitor:copy:before": "node tools/prepare_app.js",
+    "capacitor:sync:before": "node tools/prepare_app.js"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^8.3.1",
+    "@capacitor/core": "^8.3.1",
+    "@capacitor/ios": "^8.3.1"
+  }
+}

@@ -212,7 +212,7 @@ function matchCard(m, up, withDate = false) {
     }).join(' ／ ') : '';
     const hp = plates(side(m.home.id), up), ap = plates(side(m.away.id), up);
     return `
-        <div class="match-card"><div class="m-strip m-${compKind(m.leagueId)}"></div><div class="m-in">
+        <div class="match-card" data-pl="${kr.map(p => p.slug).join(' ')}"><div class="m-strip m-${compKind(m.leagueId)}"></div><div class="m-in">
             <div class="m-top"><span class="m-time">${withDate ? `${t.year}.${t.md} ` : ''}${timeKo(m.utc, withDate)}</span>${live}<span class="m-comp">${esc(leagueKo(m.leagueId, m.leagueName))}</span></div>
             <div class="m-row"><span class="m-name">${segName(teamKo(m.home.id, m.home.name))}</span><span class="m-center">${center}</span><span class="m-name">${segName(teamKo(m.away.id, m.away.name))}</span></div>${hp || ap ? `
             <div class="m-pls"><div class="m-kr">${hp}</div><div></div><div class="m-kr">${ap}</div></div>` : ''}${statLine ? `
@@ -221,7 +221,7 @@ function matchCard(m, up, withDate = false) {
 }
 
 // 共通の CSS・JS の読み込みに付ける版の印（Cloudflare が CSS・JS を長く残すため。変えたら上げる）
-const ASSET_V = '2026121803';
+const ASSET_V = '2026121901';
 const CSS = `
 /* 色：しおやソフトの19色だけ（2026-12-18 韓国版にも。元の一覧は日本版と同じ companion/reference/design-palette.md）。
    ページでは役割の色（--bg など）だけを使う。ライト＝1番の地、ダーク＝2番の地（theme.js が html の data-mode を決める） */
@@ -247,12 +247,12 @@ body { margin:0; background:var(--bg); color:var(--text); font-family: "Gaegu", 
 a { color:var(--link); }
 
 /* 上の帯：こげ茶の帯に紙色の字。☰ は theme.js が左に足す */
-.top-bar { position:sticky; top:0; z-index:100; background:var(--band-bg); color:var(--band-text); padding:9px 50px; text-align:center; }
+.top-bar { position:sticky; top:0; z-index:100; background:var(--band-bg); color:var(--band-text); padding:calc(9px + env(safe-area-inset-top)) 50px 9px; text-align:center; }
 .top-bar a { color:var(--band-text); text-decoration:none; }
 .top-bar .name { font-size:1.1rem; font-weight:700; line-height:1.3; }
 .top-bar .brand { font-size:0.75rem; font-weight:600; margin-left:6px; border:1.5px solid var(--band-text); border-radius:4px; padding:0 5px; vertical-align:2px; }
 .top-bar .tag { font-size:0.75rem; }
-.menu-icon-btn { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:30px; height:30px; padding:0; background:transparent; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.menu-icon-btn { position:absolute; left:12px; top:calc(50% + env(safe-area-inset-top) / 2); transform:translateY(-50%); width:30px; height:30px; padding:0; background:transparent; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 
 main { width:94%; max-width:640px; margin:0 auto; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
 h1 { font-size:1.25rem; margin:16px 0 6px; }
@@ -346,6 +346,22 @@ footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 2
 .mode-switch-row button + button { border-left:2px solid var(--frame); }
 .mode-switch-row button.on { background:var(--chip-bg); color:var(--chip-text); }
 .mode-switch-note { display:none; }
+
+/* ---- アプリ（iOS）だけ（theme.js が <html data-app="1"> と class="app-wait" を付ける。2026-12-19。日本版 common.css と同じ考え方） ---- */
+html[data-app] .web-only { display:none !important; }
+html:not([data-app]) .app-only { display:none !important; }
+html[data-app] body > :not(.top-bar):not(.bottom-menu):not(.modal-overlay) { transition:opacity 0.15s ease; }
+html.app-wait body > :not(.top-bar):not(.bottom-menu):not(.modal-overlay) { visibility:hidden; opacity:0; }
+html.app-wait body::after { content:""; position:fixed; left:50%; top:40%; width:28px; height:28px; margin:-14px 0 0 -14px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:app-spin 0.9s linear infinite; z-index:50; }
+html.app-wait body::before { content:"불러오는 중"; position:fixed; left:0; right:0; top:calc(40% + 26px); text-align:center; color:var(--sub); font-size:0.85rem; z-index:50; }
+@keyframes app-spin { to { transform:rotate(360deg); } }
+html[data-app] a:active, html[data-app] button:active { opacity:0.55; }
+/* お気に入りの選手（즐겨찾기。アプリだけ。端末に保存。theme.js が動かす） */
+.fav-btn { display:inline-block; margin:2px 0 8px; padding:4px 12px; border:2px solid var(--frame); border-radius:6px; background:none; color:var(--text); font-size:0.85rem; font-family:inherit; cursor:pointer; }
+.fav-btn.on { background:var(--chip-bg); color:var(--chip-text); }
+.fav-list .fav-row { padding:6px 0; border-bottom:1px solid var(--line); }
+.fav-list .fav-row .note { display:block; }
+.match-card.is-fav { border-color:var(--accent); border-width:3px; }
 `;
 
 function shell({ title, description, canonical, up, body, jsonLd }) {
@@ -406,9 +422,20 @@ function playerGroups(up) {
     }
     return [...groups.values()].map(g => `<div class="group"><h3>${esc(g.name)}</h3>${g.list.map(p => playerLink(p, up)).join('')}</div>`).join('');
 }
+// お気に入りの選手（アプリだけ。2026-12-19 塩谷さん：App Store の審査で「サイトを包んだだけ」と見られないよう、アプリにだけある機能として）
+// 選んだ選手（端末の localStorage 'kr_fav'）の次の試合を、トップの一番上に出す。中身は全員分をここに入れておき、theme.js が選んだ人だけ見せる
+function favBlock() {
+    const rows = built.map(p => {
+        const n = p.d.upcoming[0];
+        const next = n ? (() => { const t = kst(n.utc); const home = n.home.id === p.teamId; return `다음 경기 ${t.month}/${t.day} ${timeKo(n.utc, true)} · ${esc(home ? teamKo(n.away.id, n.away.name) : teamKo(n.home.id, n.home.name))} (${home ? '홈' : '원정'})`; })() : '예정된 경기 정보가 아직 없습니다.';
+        return `<div class="fav-row" data-fav-row="${p.slug}" hidden><a href="player/${p.slug}/">${esc(p.nameKo)}</a> · ${esc(teamKo(p.teamId, p.team))}<span class="note">${next}</span></div>`;
+    }).join('');
+    return `<section class="app-only fav-list" id="favList"><h2>즐겨찾기 선수</h2>${rows}<div class="empty" id="favEmpty">선수 페이지의 「☆ 즐겨찾기」를 누르면 여기에 다음 경기가 표시됩니다.</div></section>`;
+}
 function indexPage() {
     const body = `
 <h1>해외파 경기 일정 (오늘·내일·어제)</h1>
+${favBlock()}
 ${dayBlock('오늘', todayKst)}
 ${dayBlock('내일', addDays(todayKst, 1))}
 ${dayBlock('어제', addDays(todayKst, -1))}
@@ -444,6 +471,7 @@ function playerPage(p) {
     const body = `
 <div class="crumb"><a href="../../">홈</a> › <a href="../">선수 목록</a> › ${esc(p.nameKo)}</div>
 <h1>${esc(p.nameKo)} 경기 일정·기록</h1>
+<button type="button" class="fav-btn app-only" data-fav="${p.slug}">☆ 즐겨찾기</button>
 <table class="prof">
 <tr><th>이름</th><td>${esc(p.nameKo)} (${esc(p.nameEn)})</td></tr>
 <tr><th>소속</th><td>${esc(team)}</td></tr>
@@ -720,13 +748,15 @@ function privacyPage() {
 <h2>2. 방문 통계(Google 애널리틱스)</h2>
 <p>사이트 이용 현황을 파악하고 개선하기 위해 Google LLC의 Google 애널리틱스를 사용합니다. Google 애널리틱스는 쿠키를 이용해 방문한 페이지, 머문 시간, 대략적인 지역, 기기·브라우저 종류, 유입 경로 등의 정보를 수집합니다. 이 정보로 개인을 식별하지 않으며, 수집된 정보는 Google의 서버(해외 포함)에서 저장·처리됩니다.</p>
 <p>쿠키는 브라우저 설정에서 거부할 수 있으며, <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google 애널리틱스 차단 브라우저 부가 기능</a>으로 수집을 막을 수도 있습니다. Google의 데이터 처리에 대해서는 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" rel="noopener">Google이 파트너 사이트의 정보를 사용하는 방법</a>과 <a href="https://policies.google.com/privacy?hl=ko" rel="noopener">Google 개인정보처리방침</a>을 확인해 주세요.</p>
-<h2>3. 외부 사이트</h2>
+<h2>3. iPhone 앱</h2>
+<p>iPhone 앱 「${esc(C.SITE_NAME)}」은 사이트와 같은 내용을 보여 줍니다. 앱에서는 Google 애널리틱스를 사용하지 않으며, 이용자를 알아볼 수 있는 정보를 수집하지 않습니다. 즐겨찾기한 선수 목록은 이용자의 기기 안에만 저장되고, 운영자나 외부로 보내지지 않습니다. 앱을 삭제하면 함께 지워집니다.</p>
+<h2>4. 외부 사이트</h2>
 <p>사이트에서 연결되는 외부 사이트의 개인정보 처리는 각 사이트의 방침을 따릅니다.</p>
-<h2>4. 방침의 변경</h2>
+<h2>5. 방침의 변경</h2>
 <p>이 방침을 바꿀 때는 이 페이지에 게시합니다.</p>
-<h2>5. 문의</h2>
+<h2>6. 문의</h2>
 <p>운영: <a href="https://shioya-soft.com/">Shioya Soft</a><br>문의: info@shioya-soft.com</p>
-<p>시행일: 2026년 12월 17일</p>`;
+<p>시행일: 2026년 12월 17일 ／ 개정일: 2026년 12월 19일 (iPhone 앱 항목 추가)</p>`;
     return shell({ title: `개인정보처리방침 | ${C.FULL_NAME}`, description: `${C.FULL_NAME}의 개인정보처리방침입니다. 방문 통계(Google 애널리틱스)와 쿠키의 사용에 대해 설명합니다.`,
         canonical: `${C.SITE}/privacy/`, up: '../', body });
 }

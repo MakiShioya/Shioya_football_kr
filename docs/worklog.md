@@ -225,3 +225,14 @@ API の回数：この日の合計 **約345回**（残りは4000回以上）。
 - 気づいたこと：韓国版の robots.txt は全部許可で、日本版のように AI の学習用のロボットを断っていない（日本版は Cloudflare の代理が付けている。韓国版は DNS のみ）。
 - 公開：塩谷さんの「公開して」で、作業フォルダのコミット 06de29c を main に取り込み（早送り）push。GitHub Pages の公開が成功し、本番の /terms/ が 200 で第4条があること、トップの下の行と theme.js に「이용약관」があることを curl で確認。
 - 塩谷さん「（AI の学習用のロボットを）断る」→ build_site.js が書く robots.txt に、日本版（Cloudflare が付けている）と同じ32の AI 用ロボットの Disallow と「Content-Signal: search=yes,ai-train=no」、利用規約の URL を足した。Google・NAVER（Yeti）などの検索エンジンは User-agent: * の Allow のまま。コミット e053640 を公開し、本番の robots.txt に32行の Disallow があることを curl で確認。
+
+## 2026-12-19 iOS アプリの準備（作業フォルダ .claude/worktrees/app、ブランチ claude/kr-app。未公開）
+- 依頼：韓国版を iOS アプリとして App Store で出す準備（日本版のアプリの作りを流用）。
+- 調べたこと：韓国版は全ページを毎朝 HTML に書き出すサイトで、データを読み込む画面・ログイン・広告が無い。ga.js は kr.shioya-soft.com の住所のときだけ動くので、アプリでは動かない。
+- 塩谷さんと決めたこと：bundle ID com.shioyasoft.football.kr、App Store の名前「해외파 일정 · 소금풋볼」・ホーム画面「해외파 일정」、広告・ログインなし、全ページを本番から取ってくる（日本版のやり方Bを全画面に）、アプリだけの「즐겨찾기（お気に入りの選手）」を入れる（審査 4.2 対策）、全世界に配信、1.0.0・無料・スポーツ・韓国語。iPhone だけにしたのは私の判断（iPad のスクリーンショットを要らなくするため）。
+- 作った物：capacitor.config.ts・package.json（Capacitor 8.3）・`npx cap add ios`、app/index.html・app/page.html（日本版 page.html を韓国語に）、tools/prepare_app.js（public の theme.js・style.css・match_fit.js を app/ に写す）、ViewController.swift（日本版から認証・広告・アイコンを除いて写し、左の端からなぞって戻る・写しはタップを通す を足す）、SceneDelegate の最初の画面を ViewController に、Info.plist に ITSAppUsesNonExemptEncryption=false、チーム MT5W977FX5、版 1.0.0、iPhone だけ。tools/make_app_icons.py（日本版アプリのアイコンの国旗を太極旗に、起動の絵は #290F0E 一色）。
+- Web 側：theme.js にアプリの振り分け・読み込み中の画面・お気に入り。build_site.js にアプリだけの CSS、選手ページの「☆ 즐겨찾기」、トップの「즐겨찾기 선수」、対戦カードの data-pl、上の帯のノッチ対策、プライバシーポリシーの「3. iPhone 앱」、ASSET_V を 2026121901 に。
+- 試し：手元のサーバー（8772番、ACAO 付き）に向けたアプリをシミュレーター（iPhone 17）で。トップ・選手ページ・お気に入りの登録と解除（トップの欄・試合の枠が太くなる）・順位表のタブ・☰ のメニュー（今いるページに印）・電波が無いときの知らせ、を確認。Web（手元）ではお気に入りの欄が出ないことも確認。
+- 見つけて直したこと：(1) 左の端からなぞって戻ると、前の画面が保存された状態で出て JS が動き直さず、お気に入りが反映されない → pageshow（persisted）で描き直し、app-wait も外す。(2) 画面を移った直後の1回目のタップが効かないことが2回あった → 重ねる「前の画面の写し」がタップを受け止めていたと見て、写しの isUserInteractionEnabled を false に。直した後は効いた（日本版の ViewController.swift にも同じ作りがあるので、日本版でも起きているかもしれない）。
+- 生成したページ（public の theme.js 以外）はコミットしていない（毎朝の更新とぶつからないよう。公開のときに本体で作り直す）。
+- 次：「公開して」の後に Web を公開 → 本番向けのアプリで確認 → スクリーンショット → アーカイブ → 塩谷さんが App Store Connect で手続き（docs/app-store.md）。

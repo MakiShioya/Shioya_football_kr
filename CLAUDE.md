@@ -36,6 +36,13 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 | `daily_update.sh` | 毎朝の更新（日本版の 09:01 の更新が終わるのを最大40分待つ → 日程 → 成績（30日前〜昨日、1回最大40回。無料版では8回・10回は残す。取れない分は次の朝）→ ページ生成 → public と data を commit・pull --rebase・push）。ログ `daily_update.log`。**追跡ファイルに未コミットの変更を残すと pull --rebase が止まり、公開が止まる** |
 | `tools/launchd/com.shioyasoft.football-kr.update.plist` | 毎朝 09:30 に daily_update.sh を動かす launchd の設定（~/Library/LaunchAgents に入れて使う） |
 
+## iOS アプリ（2026-12-19 作成中。App Store には未提出）
+
+- 名前「해외파 일정」、bundle ID `com.shioyasoft.football.kr`、Capacitor（`capacitor.config.ts`、`ios/App/`、webDir は `app/`）。広告・ログインなし、iPhone だけ。
+- アプリに入れるのは `app/` の枠ページだけ。どのページも開くたびに本番から取ってきて表示する（`app/page.html`、`public/theme.js` の `appUrl`・`shioyaGo`）。**枠の中で動くのは本番の theme.js なので、theme.js を変えたらアプリより先に Web を公開し、シミュレーターでも確認する。**
+- アプリだけの機能：お気に入りの選手（즐겨찾기。localStorage `kr_fav`。選手ページのボタン、トップの「즐겨찾기 선수」、対戦カードの `data-pl`）。アプリだけの見た目は `html[data-app]`・`.app-only`（build_site.js の CSS）。
+- 手順・試し方・掲載文の下書きは `docs/app-store.md`。
+
 ## 手元での確認
 
 ```

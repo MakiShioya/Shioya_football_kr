@@ -25,6 +25,149 @@
         ['선수', [['/player/', '선수 목록'], ['/ranking/', '주간 활약 순위'], ['/ranking/month/', '월간 순위'], ['/ranking/season/', '시즌 순위']]],
         ['기타', [['/about/', '이 사이트에 대하여'], ['/privacy/', '개인정보처리방침'], ['/terms/', '이용약관']]]
     ];
+    // ---- アプリ（iOS）の中での行き先の振り分け（2026-12-19。日本版 theme.js の「やり方B」と同じ） ----
+    // 韓国版はどのページも毎朝作り直す出来上がりのページなので、アプリには枠ページ page.html だけを入れ、
+    // どのページも開くたびに本番から取ってきて枠の中に表示する（アプリの中の仕組みは「/player/」を index.html に直してくれず、入れた中身も古くなるため）。
+    // 枠の中で動くのは本番のこのファイルなので、ここを変えたらアプリより先に Web を公開する。
+    var SITE_HOST = 'kr.shioya-soft.com';
+    var IS_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    var APP_ROOT = location.protocol + '//' + location.host; // アプリの中の一番上（capacitor://localhost）
+    var SHELL = '/page.html';
+    // 今いるページの住所（枠ページの中では、取ってきたページの住所）
+    var HERE = location.pathname;
+    if (location.pathname === SHELL) {
+        var hp = (location.search.match(/[?&]p=([^&]*)/) || [])[1];
+        HERE = '/';
+        if (hp) { try { HERE = decodeURIComponent(hp).split('?')[0]; } catch (e) { /* 一番上 */ } }
+    }
+    // アプリの中での行き先。外のサイト・ファイル（画像など）は null（そのまま開く）
+    function appUrl(href) {
+        var u;
+        try { u = new URL(href, document.baseURI); } catch (e) { return null; }
+        var base;
+        try { base = new URL(document.baseURI); } catch (e) { base = location; }
+        if (!((u.protocol === location.protocol && u.host === location.host) || u.host === SITE_HOST || u.host === base.host)) return null;
+        var path = u.pathname;
+        if (path === SHELL) return u.pathname + u.search + u.hash;
+        if (!/\/$|\.html$/.test(path)) return null; // ページ以外（画像・sitemap など）
+        return SHELL + '?p=' + encodeURIComponent(path + u.search) + u.hash;
+    }
+    var revealed = false;
+    // ページを移る（同じページの中の印（#）なら、そこへ動くだけ）
+    function go(href, el) {
+        if (!IS_APP) { location.href = href; return; }
+        var to = appUrl(href);
+        if (!to) { location.href = href; return; }
+        var hash = to.indexOf('#') >= 0 ? to.slice(to.indexOf('#')) : '';
+        var u = new URL(href, document.baseURI);
+        if (hash && u.pathname.replace(/index\.html$/, '') === HERE.replace(/index\.html$/, '')) {
+            location.hash = hash; // 順位表の大会の切り替え（hashchange で動く）
+            return;
+        }
+        if (el && el.classList && el.classList.contains('menu-btn')) {
+            var cur = document.querySelectorAll('.bottom-menu .menu-btn.is-current');
+            for (var i = 0; i < cur.length; i++) cur[i].classList.remove('is-current');
+            el.classList.add('is-current');
+        }
+        // 押した瞬間に今の中身を消して（帯と下のメニューは残す）、次の画面へ
+        revealed = false;
+        root.classList.add('app-wait');
+        setTimeout(function () { root.classList.remove('app-wait'); }, 4000);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { location.href = APP_ROOT + to; }); });
+    }
+    window.shioyaGo = go;
+    // アプリ（ViewController.swift）へ「描き終わった」と知らせる：前の画面の写しを外してもらう
+    function painted() { try { window.webkit.messageHandlers.shioyaPaint.postMessage('painted'); } catch (e) { /* Web では何もしない */ } }
+    // 字が読み込まれ、長いチーム名の大きさを合わせてから見せる
+    function reveal() {
+        if (revealed) return;
+        revealed = true;
+        var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        Promise.race([fonts, new Promise(function (r) { setTimeout(r, 1000); })]).then(function () {
+            if (window.fitMatchNames && document.body) window.fitMatchNames(document);
+            requestAnimationFrame(function () {
+                root.classList.remove('app-wait');
+                requestAnimationFrame(function () { requestAnimationFrame(painted); });
+            });
+        });
+    }
+    window.shioyaReady = reveal;
+    if (IS_APP) {
+        root.setAttribute('data-app', '1');
+        root.classList.add('app-wait');
+        setTimeout(reveal, 8000); // 何かで合図が来なくても、8秒で見せる
+        setTimeout(painted, 700); // 時間がかかるときは、前の画面の写しを外してロード画面を見せる
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button) return;
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+            var href = a.getAttribute('href');
+            if (!href || href.charAt(0) === '#' && location.pathname !== SHELL) return;
+            if (href === '#') { e.preventDefault(); return; }
+            if (!appUrl(href)) return;
+            e.preventDefault();
+            go(href, a);
+        });
+        document.addEventListener('touchstart', function () {}, { passive: true }); // iOS で :active を効かせる
+    }
+    function appReady() {
+        if (!IS_APP) return;
+        if (location.pathname === SHELL && document.getElementById('pg-msg')) return; // 枠ページは、取ってきたページを書くまで待つ
+        reveal();
+    }
+
+    // ---- お気に入りの選手（즐겨찾기。アプリだけ。2026-12-19） ----
+    // 選手ページの「☆ 즐겨찾기」で端末に保存（localStorage 'kr_fav' に選手の slug の並び）。
+    // トップでは「즐겨찾기 선수」に次の試合を出し、その選手の試合の枠を太くする
+    var KEY_FAV = 'kr_fav';
+    function getFav() { try { var v = JSON.parse(read(KEY_FAV) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+    function setFav(list) { write(KEY_FAV, JSON.stringify(list)); }
+    function drawFav() {
+        var fav = getFav();
+        var btns = document.querySelectorAll('.fav-btn[data-fav]');
+        for (var i = 0; i < btns.length; i++) {
+            var on = fav.indexOf(btns[i].getAttribute('data-fav')) >= 0;
+            btns[i].classList.toggle('on', on);
+            btns[i].textContent = on ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기';
+        }
+        var list = document.getElementById('favList');
+        if (list) {
+            var rows = list.querySelectorAll('[data-fav-row]'), shown = 0;
+            for (var j = 0; j < rows.length; j++) {
+                var hit = fav.indexOf(rows[j].getAttribute('data-fav-row')) >= 0;
+                rows[j].hidden = !hit;
+                if (hit) shown++;
+            }
+            var empty = document.getElementById('favEmpty');
+            if (empty) empty.hidden = shown > 0;
+        }
+        var cards = document.querySelectorAll('.match-card[data-pl]');
+        for (var k = 0; k < cards.length; k++) {
+            var pl = cards[k].getAttribute('data-pl').split(' ');
+            cards[k].classList.toggle('is-fav', pl.some(function (s) { return s && fav.indexOf(s) >= 0; }));
+        }
+    }
+    function initFav() {
+        if (!IS_APP) return;
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest && e.target.closest('.fav-btn[data-fav]');
+            if (!b) return;
+            var slug = b.getAttribute('data-fav'), fav = getFav(), at = fav.indexOf(slug);
+            if (at >= 0) fav.splice(at, 1); else fav.push(slug);
+            setFav(fav);
+            drawFav();
+        });
+        drawFav();
+        // 左の端からなぞって戻ったときは、前の画面が保存された状態のまま出る（JS が動き直さない）ので、ここで描き直す
+        // （移るときに付けたロード画面の印 app-wait も外す）
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+            root.classList.remove('app-wait');
+            drawFav();
+            painted();
+        });
+    }
+
     function samePage(a, b) {
         var norm = function (p) { return p.replace(/_web\.html$/, '.html').replace(/\/index\.html$/, '/'); };
         return norm(a) === norm(b);
@@ -117,7 +260,7 @@
         idx.id = 'siteIndex';
         idx.className = 'site-index';
         idx.setAttribute('aria-label', '사이트 목차');
-        var here = location.pathname;
+        var here = HERE;
         idx.innerHTML = SITE_INDEX.map(function (g) {
             return '<div class="si-group">' + g[0] + '</div><div class="si-grid">'
                 + g[1].map(function (l) { return '<a href="' + l[0] + '"' + (samePage(l[0], here) ? ' class="is-here" aria-current="page"' : '') + '>' + l[1] + '</a>'; }).join('')
@@ -163,7 +306,7 @@
 
     // 下のメニューで、今いるページに印を付ける
     function markCurrentMenu() {
-        var here = location.pathname.replace(/\/$/, '/index.html').replace(/_web\.html$/, '.html');
+        var here = HERE.replace(/\/$/, '/index.html').replace(/_web\.html$/, '.html');
         var links = document.querySelectorAll('.bottom-menu a.menu-btn');
         for (var i = 0; i < links.length; i++) {
             var p = links[i].pathname.replace(/\/$/, '/index.html').replace(/_web\.html$/, '.html');
@@ -189,7 +332,7 @@
     // ほかのタブで切り替えたとき
     window.addEventListener('storage', function (e) { if (e.key === KEY_MODE || e.key === KEY_THEME || e.key === KEY_TEXT) apply(); });
 
-    var ready = function () { ensureMenu(); addSwitches(); markCurrentMenu(); };
+    var ready = function () { ensureMenu(); addSwitches(); markCurrentMenu(); initFav(); appReady(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
     else ready();
 })();
