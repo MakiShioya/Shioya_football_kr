@@ -45,12 +45,12 @@ body { margin:0; background:var(--bg); color:var(--text); font-family: "Gaegu", 
 a { color:var(--link); }
 
 /* 上の帯：こげ茶の帯に紙色の字。☰ は theme.js が左に足す */
-.top-bar { position:sticky; top:0; z-index:100; background:var(--band-bg); color:var(--band-text); padding:9px 50px; text-align:center; }
+.top-bar { position:sticky; top:0; z-index:100; background:var(--band-bg); color:var(--band-text); padding:calc(9px + env(safe-area-inset-top)) 50px 9px; text-align:center; }
 .top-bar a { color:var(--band-text); text-decoration:none; }
 .top-bar .name { font-size:1.1rem; font-weight:700; line-height:1.3; }
 .top-bar .brand { font-size:0.75rem; font-weight:600; margin-left:6px; border:1.5px solid var(--band-text); border-radius:4px; padding:0 5px; vertical-align:2px; }
 .top-bar .tag { font-size:0.75rem; }
-.menu-icon-btn { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:30px; height:30px; padding:0; background:transparent; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.menu-icon-btn { position:absolute; left:12px; top:calc(50% + env(safe-area-inset-top) / 2); transform:translateY(-50%); width:30px; height:30px; padding:0; background:transparent; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 
 main { width:94%; max-width:640px; margin:0 auto; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
 h1 { font-size:1.25rem; margin:16px 0 6px; }
@@ -144,3 +144,19 @@ footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 2
 .mode-switch-row button + button { border-left:2px solid var(--frame); }
 .mode-switch-row button.on { background:var(--chip-bg); color:var(--chip-text); }
 .mode-switch-note { display:none; }
+
+/* ---- アプリ（iOS）だけ（theme.js が <html data-app="1"> と class="app-wait" を付ける。2026-12-19。日本版 common.css と同じ考え方） ---- */
+html[data-app] .web-only { display:none !important; }
+html:not([data-app]) .app-only { display:none !important; }
+html[data-app] body > :not(.top-bar):not(.bottom-menu):not(.modal-overlay) { transition:opacity 0.15s ease; }
+html.app-wait body > :not(.top-bar):not(.bottom-menu):not(.modal-overlay) { visibility:hidden; opacity:0; }
+html.app-wait body::after { content:""; position:fixed; left:50%; top:40%; width:28px; height:28px; margin:-14px 0 0 -14px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:app-spin 0.9s linear infinite; z-index:50; }
+html.app-wait body::before { content:"불러오는 중"; position:fixed; left:0; right:0; top:calc(40% + 26px); text-align:center; color:var(--sub); font-size:0.85rem; z-index:50; }
+@keyframes app-spin { to { transform:rotate(360deg); } }
+html[data-app] a:active, html[data-app] button:active { opacity:0.55; }
+/* お気に入りの選手（즐겨찾기。アプリだけ。端末に保存。theme.js が動かす） */
+.fav-btn { display:inline-block; margin:2px 0 8px; padding:4px 12px; border:2px solid var(--frame); border-radius:6px; background:none; color:var(--text); font-size:0.85rem; font-family:inherit; cursor:pointer; }
+.fav-btn.on { background:var(--chip-bg); color:var(--chip-text); }
+.fav-list .fav-row { padding:6px 0; border-bottom:1px solid var(--line); }
+.fav-list .fav-row .note { display:block; }
+.match-card.is-fav { border-color:var(--accent); border-width:3px; }
