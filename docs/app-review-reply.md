@@ -22,7 +22,7 @@ The app has no account registration, no login, no user-generated content, and no
 No login, setup or sample files are needed. All features are available right after launch.
 - Home: today's, tomorrow's and yesterday's matches of teams with Korean players. Tap "결과" on a finished match to show the score.
 - Player page: tap a player's name (orange tag) on any match card or in "선수 목록" (Player list).
-- Favorites (app-only feature): on a player page, tap "☆ 즐겨찾기". The player's next match appears in the "즐겨찾기 선수" section at the top of the home screen, and that player's match cards are highlighted. Favorites are stored only on the device.
+- Favorites (app-only feature): on a player page, tap the "즐겨찾기" (Favorite) button below the title. The player's next match appears in the "즐겨찾기 선수" section at the top of the home screen, and that player's match cards are highlighted. Favorites are stored only on the device.
 - Bottom menu: "오늘의 경기" (Today's matches), "활약 순위" (Performance ranking), "순위표" (Standings; tap a league name to switch), "선수 목록" (Player list).
 - Menu button (top left): site index, light/dark mode, and text size.
 
@@ -50,7 +50,7 @@ Shioya Soft
 2. iPhone の「設定」→「コントロールセンター」に「画面収録」があるか確かめる（無ければ足す）。
 3. 一度アプリを終了しておく（ホーム画面から始めるため）。
 4. コントロールセンターの画面収録を押し、3秒後に録画が始まったら、ホーム画面から「해외파 일정」を開く。
-5. 次の順に、ゆっくり操作する（全部で1〜2分）：
+5. 次の順に、ゆっくり操作する（韓国語の意味：선수 목록＝選手一覧、즐겨찾기＝お気に入り、오늘의 경기＝今日の試合、순위표＝順位表、활약 순위＝活躍ランキング、결과＝結果）（全部で1〜2分）：
    1. トップを少し下へ動かして、今日・明日・昨日の試合を見せる
    2. 終わった試合の「결과」を押してスコアを見せる
    3. 試合の枠のオレンジ色の選手の名前を押して、選手ページへ
@@ -64,3 +64,8 @@ Shioya Soft
 7. Mac に送り（AirDrop など）、App Store Connect の返信に添付する。
 
 録画の中に、通知やほかのアプリの個人的な内容が映らないよう、録画の前に「集中モード」（おやすみモードなど）を入れておくとよい。
+
+## 1回目の録画（2026-12-19 14:49、25秒）を確かめた結果
+- 良かった所：選手一覧 → キム・ミンジェ → お気に入り登録 → トップのお気に入りの欄 → 活躍ランキング → 順位表 → ☰ のダーク → お気に入り解除、まで入っている。通知・個人の情報は映っていない（最後のコントロールセンターに携帯会社の名前が出るだけ）。
+- 足りない所：Apple の条件「録画はアプリの起動から始める」に合っていない（アプリを開いた後から始まっている）。→ ホーム画面から始めて撮り直す。
+- 返事の英文から「☆」を外した（説明文と同じく、記号が弾かれるおそれがあるため）。
