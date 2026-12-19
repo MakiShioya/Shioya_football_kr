@@ -221,7 +221,7 @@ function matchCard(m, up, withDate = false) {
 }
 
 // 共通の CSS・JS の読み込みに付ける版の印（Cloudflare が CSS・JS を長く残すため。変えたら上げる）
-const ASSET_V = '2026121901';
+const ASSET_V = '2026121902';
 const CSS = `
 /* 色：しおやソフトの19色だけ（2026-12-18 韓国版にも。元の一覧は日本版と同じ companion/reference/design-palette.md）。
    ページでは役割の色（--bg など）だけを使う。ライト＝1番の地、ダーク＝2番の地（theme.js が html の data-mode を決める） */
