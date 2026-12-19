@@ -38,6 +38,7 @@
 - アーカイブ：`~/Library/Developer/Xcode/Archives/2026-12-19/해외파 일정 1.0.0.xcarchive`（bundle ID com.shioyasoft.football.kr、1.0.0（1）、ITSAppUsesNonExemptEncryption=false を確認）。署名は開発用の「*」のプロファイルなので、配布用の署名は Organizer の Distribute App で自動で付く。
 - 2026-12-19 01:11 アップロード済み（Organizer の画面で Xcode が App Store Connect に App を作った＝B の 1〜3 は済み）。「iOS 27 SDK が 2027年4月から必要」の予告が出たが、今回は影響なし。
 - 2026-12-19 深夜 審査へ提出済み（塩谷さん）。結果待ち。
+- 2026-12-19 15:00 審査の質問に返信（英文＋実機の録画）、ビルド 2 で出し直し済み。結果待ち。返信だけでは審査は止まったまま（「却下済み」扱い）なので、出し直しが要る。
 - 審査から Guideline 2.1 の質問（実機の録画と7項目）→ 返事の英文と録画のしかたは docs/app-review-reply.md。次の新しいアプリでは、提出の時点でメモ欄に7項目を書き、録画も付けておく。
 - 次回の注意：審査の連絡先の電話番号は +81 から（先頭の 0 を取る）。説明文に「■」「☆」は使えない。Distribute App で App を作る画面が出たら、Name・SKU・言語を直す。
 
