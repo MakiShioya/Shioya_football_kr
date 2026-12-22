@@ -10,7 +10,7 @@
 日本版が毎朝取る public/data/matches/matches_*.json（世界中の全試合）── fetch_stats.js が「韓国人のいるチームの終わった試合」を拾う
 日本版の data_raw/fixtures_team/<チーム番号>.json（欧州の日本人チームの今季の全試合）── 同じチームならそのまま使う
    ▼
-tools/fetch_schedule.js ──► data_raw/fixtures_team/（日本版に無いチームの今季の全試合。Jリーグはシーズン 2027）
+tools/fetch_schedule.js ──► data_raw/fixtures_team/（日本版が今日取っていないチームの今季の全試合。Jリーグはシーズン 2027。有料版の間だけ）
 tools/fetch_stats.js    ──► data/stats/<試合番号>.json（韓国人選手の行だけ）、data_raw/fixture_players/（返事全体）
 tools/scan_nationality.js ─► data_raw/players_league/（16リーグ以外の名簿。国籍つき）
 tools/build_roster.js   ──► data/roster_draft.json（＋ --write で data/players_kr.json）
@@ -28,6 +28,7 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 | `names_ko.js` | 選手・チーム・リーグのハングル表記（キーは API の番号）。2026-12-17 に韓国の資料と照合済み（docs/names_check.md） |
 | `data/players_kr.json` | 名簿（番号・所属・リーグ・名簿の時点の API 集計） |
 | `build_site.js` | ページを作る（API は使わない） |
+| 無料版に戻った後の日程（2027-01-16〜。2026-12-22 に作った） | 日程の写し（data_raw/fixtures_team）は最後に取った日のままになる。build_site.js が、(1) 日本版の毎朝の一覧（matches_*.json）から、韓国人選手のいるチームの新しい試合を足す（日本版が `leagueId` を残している試合。新しい試合は前日の朝に初めて載る）、(2) 日本版の `confirm_schedule.js` が試合番号で確かめた日時（日本版の data_raw/schedule_overrides.json）を重ねる、(3) 時刻がまだ仮の試合に「(예정)」を付ける（決まりは日本版の build_schedule.js と同じ）。確かめてほしい試合は、build_site.js が `data_raw/schedule_watch.json`（git 管理外）に書き、日本版が次の朝に読む（1日20回までを日本版と分け合う） |
 | `tools/api.js` | API を呼ぶ部品。キーは環境変数 `API_SPORTS_KEY`（`~/.config/shioya_football/api_sports.env` を読み込む。中身は表示しない） |
 | `data_raw/` | API の返事（git 管理外・非公開） |
 | `tools/build_font_slices.py` | 手書き風のハングルフォント Gaegu（OFL。元は `font_src/`、ttf は git 管理外）を `public/font/split/gaegu-<400|700>.<番号>.woff2` に分け、`data/font_faces.css`（build_site.js が style.css の先頭に入れる）を作る。Gaegu のハングルは 2,350字（よく使う字の全部）で、全部どこかのファイルに入るので、選手が増えても作り直さなくてよい。実行は `.venv/bin/python tools/build_font_slices.py`（.venv に fonttools・brotli） |

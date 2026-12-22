@@ -70,32 +70,101 @@ for (const teamId of playersByTeam.keys()) {
         .sort((a, b) => (readJson(b).fetchedAt || '').localeCompare(readJson(a).fetchedAt || ''))[0];
     if (!main) { console.log(`[Warn] 日程が無いチーム: ${teamId}`); continue; }
     const extra = fs.existsSync(KR_FIX) ? fs.readdirSync(KR_FIX).filter(f => f.startsWith(`${teamId}_`)).map(f => path.join(KR_FIX, f)) : [];
-    for (const f of [main, ...extra]) for (const x of readJson(f).response || []) {
+    for (const f of [main, ...extra]) { const J = readJson(f); const fetched = Date.parse(J.fetchedAt) || 0; for (const x of J.response || []) {
         if (FRIENDLY_LEAGUES.includes(x.league.id)) continue;
         fixtures.set(x.fixture.id, {
+            lastCheck: fetched, // この試合の日時を最後に確かめた時刻（時刻が「予定」かどうかの判定に使う）
             id: x.fixture.id, utc: x.fixture.date, status: x.fixture.status.short, leagueId: x.league.id, leagueName: x.league.name, round: x.league.round,
             home: { id: x.teams.home.id, name: x.teams.home.name }, away: { id: x.teams.away.id, name: x.teams.away.name },
             gh: x.goals.home, ga: x.goals.away, venue: x.fixture.venue && x.fixture.venue.name
         });
-    }
+    } }
 }
 
 // 試合の結果・状態は、日本版が毎朝取る「世界中の全試合」（public/data/matches/matches_*.json）の方が新しいので、上書きする（2026-12-17〜）。
-// チームの全日程（fixtures_team）は有料版の間だけ取り直すので、無料版に戻った後も結果が出るように。API は使わない
+// チームの全日程（fixtures_team）は有料版の間だけ取り直すので、無料版に戻った後も結果が出るように。API は使わない。
+// 2026-12-22〜：日程に無い試合（カップ戦の次の回、欧州カップの決勝トーナメント、リーグ後半のグループ、MLS の新シーズン）も、
+// 韓国人選手のいるチームの試合なら足す（日本版がリーグ番号を残している試合だけ。無料版に戻ると、新しい試合はここからしか入らない＝前日の朝）
 {
     const JP_MATCHES = path.join(ROOT, '..', 'Shioya_football2', 'public', 'data', 'matches');
     const since = addDays(todayKst, -45).replace(/-/g, '');
-    let n = 0;
+    let n = 0, added = 0;
     if (fs.existsSync(JP_MATCHES)) for (const f of fs.readdirSync(JP_MATCHES).filter(f => /^matches_\d{8}\.json$/.test(f) && f.slice(8, 16) >= since).sort()) {
+        const day = Date.parse(`${f.slice(8, 12)}-${f.slice(12, 14)}-${f.slice(14, 16)}T00:00:00Z`);
         for (const x of readJson(path.join(JP_MATCHES, f)).response?.matches || []) {
-            const m = fixtures.get(x.fixtureId);
-            if (!m || !x.status) continue;
             const h = x.score?.fullTime?.home ?? null, a = x.score?.fullTime?.away ?? null;
+            const m = fixtures.get(x.fixtureId);
+            if (!m) {
+                if (!x.leagueId || !x.status || FRIENDLY_LEAGUES.includes(x.leagueId) || !(playersByTeam.has(x.homeTeam?.id) || playersByTeam.has(x.awayTeam?.id))) continue;
+                fixtures.set(x.fixtureId, { lastCheck: day, id: x.fixtureId, utc: x.utcDate, status: x.status, leagueId: x.leagueId, leagueName: x.competition?.name, round: x.round || null,
+                    home: { id: x.homeTeam.id, name: x.homeTeam.name }, away: { id: x.awayTeam.id, name: x.awayTeam.name }, gh: h, ga: a, venue: x.venue?.name || null, daily: true });
+                added++;
+                continue;
+            }
+            if (!x.status) continue;
+            // 写しを取った日より前の一覧は、まだ結果の無い試合に結果があるときだけ使う（延期の後に日が決まった試合を、古い「延期」で上書きしない）
+            const newer = day >= (m.lastCheck || 0) - 2 * 86400e3 || m.daily;
+            if (!newer && !(FINISHED.includes(x.status) && !FINISHED.includes(m.status))) continue;
             if (m.status !== x.status || m.gh !== h || m.ga !== a || m.utc !== x.utcDate) n++;
-            Object.assign(m, { status: x.status, gh: h, ga: a, utc: x.utcDate || m.utc });
+            Object.assign(m, { status: x.status, gh: h, ga: a, utc: x.utcDate || m.utc, lastCheck: Math.max(m.lastCheck || 0, day), daily: true });
         }
     }
     if (n) console.log(`[Build] 日本版の試合データで結果を更新した試合 ${n}`);
+    if (added) console.log(`[Build] 日本版の試合データから足した、日程に無かった試合 ${added}`);
+}
+
+// 無料版に戻った後（2027-01-16〜）：日本版の confirm_schedule.js が試合番号で確かめた日時（延期・時刻の変更）を重ねる（2026-12-22〜）。
+// 写しや毎朝の一覧より後に確かめた分だけ使う
+const JP_RAW = path.join(ROOT, '..', 'Shioya_football2', 'data_raw');
+{
+    let n = 0;
+    let ov = {};
+    try { ov = readJson(path.join(JP_RAW, 'schedule_overrides.json')).fixtures || {}; } catch (e) { /* まだ無い */ }
+    for (const [id, o] of Object.entries(ov)) {
+        const m = fixtures.get(Number(id));
+        const checked = Date.parse(o.checkedAt);
+        if (!m || !o.utcDate || !(checked > (m.lastCheck || 0))) continue;
+        if (m.utc !== o.utcDate || m.status !== o.status) n++;
+        Object.assign(m, { utc: o.utcDate, status: o.status, lastCheck: checked, byId: true, daily: false });
+    }
+    if (n) console.log(`[Build] 試合番号で確かめた日時で直した試合 ${n}`);
+}
+
+// 時刻がまだ「予定」（仮）の試合に印を付ける（tent。画面では時刻の後ろに「(예정)」）。日本版の build_schedule.js と同じ決まり：
+//   ・API の状態が TBD、または
+//   ・最後に確かめたのがキックオフの14日より前で、その節の試合の7割以上が同じ時刻（リーグがまだ時刻を割り振っていない仮置き）。
+//     節の情報（日本版の data_raw/league_fixtures）が無い大会は、14日より前に確かめたきりなら予定
+{
+    const DAY = 86400e3, share = new Map();
+    const dir = path.join(JP_RAW, 'league_fixtures');
+    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
+        let L; try { L = readJson(path.join(dir, f)); } catch (e) { continue; }
+        const rounds = {};
+        for (const x of L.fixtures || []) if (x.round) (rounds[x.round] = rounds[x.round] || []).push(x.date);
+        for (const [round, dates] of Object.entries(rounds)) {
+            if (dates.length < 4) continue;
+            const c = {}; for (const d of dates) c[d] = (c[d] || 0) + 1;
+            const [time, k] = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+            share.set(`${L.league}|${round}`, { share: k / dates.length, time: Date.parse(time) });
+        }
+    }
+    for (const m of fixtures.values()) {
+        const kick = Date.parse(m.utc), r = share.get(`${m.leagueId}|${m.round}`);
+        const placeholder = r ? r.share >= 0.7 : true;
+        const moved = m.byId && r && r.share >= 0.7 && kick !== r.time;
+        m.tent = m.status === 'TBD' || (!m.daily && !moved && kick - (m.lastCheck || 0) > 14 * DAY && placeholder);
+    }
+}
+// 日本版の confirm_schedule.js に、韓国人選手のいるチームのこれからの試合を知らせる（data_raw/schedule_watch.json。git 管理外）。
+// 日本版に無いチーム（MLS・トルコなど）の試合の日時も、試合番号で確かめてもらうため。書くのは下の「載せない大会」を除いた後
+function writeScheduleWatch(list) {
+    const since = Date.now() - 45 * 86400e3;
+    const out = list.filter(m => Date.parse(m.utc) >= since && !FINISHED.includes(m.status) && !['CANC', 'ABD', 'AWD', 'WO'].includes(m.status) && !LIVE.includes(m.status))
+        .map(m => ({ id: m.id, utc: m.utc, status: m.status, lastCheck: new Date(m.lastCheck || 0).toISOString(), leagueId: m.leagueId, round: m.round || null,
+            label: `${m.leagueName} ${m.home.name} vs ${m.away.name}` }));
+    const f = path.join(ROOT, 'data_raw', 'schedule_watch.json');
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, JSON.stringify({ generatedAt: new Date().toISOString(), fixtures: out }), 'utf8');
 }
 
 // 試合ごとの成績（null＝API に選手の成績が無い試合）
@@ -114,6 +183,7 @@ for (const m of fixtures.values()) {
 const NO_STATS_LEAGUES = [...compStat].filter(([, c]) => c.ok === 0 && c.none > 0).map(([id]) => id);
 const hidden = m => NO_STATS_LEAGUES.includes(m.leagueId) || (FINISHED.includes(m.status) && statsByFixture.get(m.id) === null);
 const allFixtures = [...fixtures.values()].filter(m => !hidden(m)).sort((a, b) => a.utc.localeCompare(b.utc));
+writeScheduleWatch(allFixtures);
 console.log(`[Build] 載せない大会: ${NO_STATS_LEAGUES.map(id => leagueKo(id, id)).join('、') || 'なし'}`);
 const koreanTeamsIn = m => [m.home.id, m.away.id].filter(id => playersByTeam.has(id));
 
@@ -177,6 +247,8 @@ const leagueRank = id => { const i = LEAGUE_ORDER_IDS.indexOf(id); return i < 0 
 const playerLink = (p, up) => `<a href="${up}player/${p.slug}/">${esc(p.nameKo)}</a>`;
 // 時刻：日付の見出しがある所（その日の欄）では「새벽 4:00(18일)」、日付つきのカードでは「새벽 4:00」
 const timeKo = (iso, withDate) => { const e = keve(iso); return e.early ? (withDate ? e.dawn : `${e.dawn}(${e.day}일)`) : e.time; };
+// 時刻がまだ仮の試合（m.tent）は「(예정)」を添える（2026-12-22〜）
+const tentKo = m => m.tent && !FINISHED.includes(m.status) && !LIVE.includes(m.status) && !CANCELLED.includes(m.status) ? ' (예정)' : '';
 const scoreText = (m, withDate = false) => FINISHED.includes(m.status) || LIVE.includes(m.status) ? `${m.gh ?? '-'} - ${m.ga ?? '-'}` : (CANCELLED.includes(m.status) ? '연기/취소' : timeKo(m.utc, withDate));
 
 // 大会の種類（対戦カードの左の帯の色）：欧州カップ／リーグ戦／それ以外（国内カップなど）
@@ -213,7 +285,7 @@ function matchCard(m, up, withDate = false) {
     const hp = plates(side(m.home.id), up), ap = plates(side(m.away.id), up);
     return `
         <div class="match-card" data-pl="${kr.map(p => p.slug).join(' ')}"><div class="m-strip m-${compKind(m.leagueId)}"></div><div class="m-in">
-            <div class="m-top"><span class="m-time">${withDate ? `${t.year}.${t.md} ` : ''}${timeKo(m.utc, withDate)}</span>${live}<span class="m-comp">${esc(leagueKo(m.leagueId, m.leagueName))}</span></div>
+            <div class="m-top"><span class="m-time">${withDate ? `${t.year}.${t.md} ` : ''}${timeKo(m.utc, withDate)}${tentKo(m)}</span>${live}<span class="m-comp">${esc(leagueKo(m.leagueId, m.leagueName))}</span></div>
             <div class="m-row"><span class="m-name">${segName(teamKo(m.home.id, m.home.name))}</span><span class="m-center">${center}</span><span class="m-name">${segName(teamKo(m.away.id, m.away.name))}</span></div>${hp || ap ? `
             <div class="m-pls"><div class="m-kr">${hp}</div><div></div><div class="m-kr">${ap}</div></div>` : ''}${statLine ? `
             <div class="m-stat">${statLine}</div>` : ''}
@@ -427,7 +499,7 @@ function playerGroups(up) {
 function favBlock() {
     const rows = built.map(p => {
         const n = p.d.upcoming[0];
-        const next = n ? (() => { const t = kst(n.utc); const home = n.home.id === p.teamId; return `다음 경기 ${t.month}/${t.day} ${timeKo(n.utc, true)} · ${esc(home ? teamKo(n.away.id, n.away.name) : teamKo(n.home.id, n.home.name))} (${home ? '홈' : '원정'})`; })() : '예정된 경기 정보가 아직 없습니다.';
+        const next = n ? (() => { const t = kst(n.utc); const home = n.home.id === p.teamId; return `다음 경기 ${t.month}/${t.day} ${timeKo(n.utc, true)}${tentKo(n)} · ${esc(home ? teamKo(n.away.id, n.away.name) : teamKo(n.home.id, n.home.name))} (${home ? '홈' : '원정'})`; })() : '예정된 경기 정보가 아직 없습니다.';
         return `<div class="fav-row" data-fav-row="${p.slug}" hidden><a href="player/${p.slug}/">${esc(p.nameKo)}</a> · ${esc(teamKo(p.teamId, p.team))}<span class="note">${next}</span></div>`;
     }).join('');
     return `<section class="app-only fav-list" id="favList"><h2>즐겨찾기 선수</h2>${rows}<div class="empty" id="favEmpty">선수 페이지의 「☆ 즐겨찾기」를 누르면 여기에 다음 경기가 표시됩니다.</div></section>`;
