@@ -1,6 +1,6 @@
 // tools/fetch_schedule.js
 // 韓国人選手のいるチームの今季の全試合（fixtures?team=&season=）を data_raw/fixtures_team/<チーム番号>.json に保存する。
-// 日本版が毎朝取っているチーム（Shioya_football2/data_raw/fixtures_team）は、そちらが今日取った物ならそれを使い、API を呼ばない。
+// 日本版が毎朝取っているチーム（Shioya_football2/data_raw/fixtures_team）は、そちらが今日取った物ならそれを使い、API を呼ばない（古い物しか無ければ自分で取る）。
 // 使い方：node tools/fetch_schedule.js [--dry]   （--dry は回数の見積もりだけ）
 
 const fs = require('fs');
@@ -25,8 +25,9 @@ function fetchedToday(f) {
 
 async function main() {
     const teams = [...new Map(players.map(p => [p.teamId, [p.team, p.leagueId]])).entries()];
-    // 日本版のファイルは毎朝取り直されるので、あればそれを使う（日本版は欧州のチームだけ）
-    const need = teams.filter(([id]) => !fs.existsSync(path.join(JP_DIR, `${id}.json`)) && !fetchedToday(path.join(KR_DIR, `${id}.json`)));
+    // 日本版のファイルは毎朝取り直されるので、今日取った物があればそれを使う（日本版は欧州のチームだけ）。
+    // 日本版が取るのをやめたチーム（名簿から外れたチーム。例：ストーク＝배준호）は古いファイルだけが残るので、自分で取る（2026-12-22。前は「ファイルがあれば取らない」で、12/16 から古いままだった）
+    const need = teams.filter(([id]) => !fetchedToday(path.join(JP_DIR, `${id}.json`)) && !fetchedToday(path.join(KR_DIR, `${id}.json`)));
     console.log(`チーム ${teams.length}、API で取るのは ${need.length}（残りは日本版のファイルか今日取った物を使う）`);
     if (process.argv.includes('--dry')) return;
     const st = await status();
