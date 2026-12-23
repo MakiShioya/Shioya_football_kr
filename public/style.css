@@ -127,6 +127,16 @@ footer { text-align:center; font-size:0.78rem; color:var(--sub); margin:30px 0 2
 .menu-btn { flex:1; min-height:2.4rem; padding:2px 0; border:2px solid var(--band-text); border-radius:6px; color:var(--band-text); font-size:0.78rem; display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; line-height:1.25; }
 .menu-btn.is-current { background:var(--band-text); color:var(--band-bg); }
 
+/* iPhone アプリへの案内（app_strip.js。下のメニューの下の 55px。2026-12-23〜） */
+#app-strip { position:fixed; left:0; right:0; bottom:env(safe-area-inset-bottom); height:55px; z-index:101; display:flex; align-items:center; justify-content:center; gap:10px; padding:0 12px; color:var(--band-text); text-decoration:none; }
+#app-strip .as-icon { width:36px; height:36px; border-radius:8px; flex:none; }
+#app-strip .as-text { display:flex; flex-direction:column; line-height:1.3; text-align:left; min-width:0; }
+#app-strip .as-text b { font-weight:normal; font-size:0.8rem; white-space:nowrap; }
+#app-strip .as-text span { font-size:0.68rem; white-space:nowrap; }
+#app-strip .as-badge { height:40px; width:auto; flex:none; }
+.has-app-strip .bottom-menu { padding-bottom:calc(55px + env(safe-area-inset-bottom)); }
+.has-app-strip main { padding-bottom:calc(6rem + 50px + env(safe-area-inset-bottom)); }
+
 /* ☰ のメニュー（日本版と同じ形） */
 .modal-overlay { display:none; position:fixed; inset:0; background:var(--overlay); z-index:200; justify-content:center; align-items:center; }
 .modal-content { background:var(--bg); color:var(--text); border:2px solid var(--frame); border-radius:12px; padding:20px; width:90%; max-width:22rem; text-align:center; position:relative; max-height:86vh; overflow-y:auto; }
