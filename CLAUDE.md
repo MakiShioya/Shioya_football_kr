@@ -23,6 +23,7 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 |---|---|
 | `site_config.js` | URL・サイト名・キャッチコピー |
 | `public/theme.js` | ライト・ダーク（端末の設定に合わせる）・文字の大きさ・☰ のメニュー（サイトの目次）。日本版の theme.js を写して韓国語にしたもの（2026-12-18）。目次のページを足したら `SITE_INDEX` も直す |
+| `public/app_strip.js` | 下のメニューの下に iPhone アプリへの案内（アイコン・名前・公式バッジ `app-store-badge-ko.svg`）を出す（2026-12-23〜）。Web の iPhone だけ。アプリの中・Android・パソコンでは出さない。見た目は build_site.js の CSS（`#app-strip`・`.has-app-strip`）、確かめるときは `?appstrip=1`。広告をこの場所に出すようになったら外す |
 | `public/match_fit.js` | 対戦カードの長いチーム名を入る大きさまで小さくする（10px 未満なら2行）。日本版の match_card.js の fitMatchNames を写したもの |
 | 色・形の決まり | しおやソフトの19色だけ（元の一覧は `/Users/makishioya/companion/reference/design-palette.md`）。build_site.js の CSS で役割の色（--bg・--text・--sub・--line・--frame など）を使う。箱の入れ子をやめ、太い枠・色の帯・名札（Refind Self の雰囲気）。CSS・JS を変えたら build_site.js の `ASSET_V` を上げる（Cloudflare が長く残すため） |
 | `names_ko.js` | 選手・チーム・リーグのハングル表記（キーは API の番号）。2026-12-17 に韓国の資料と照合済み（docs/names_check.md） |
@@ -37,7 +38,7 @@ build_site.js           ──► public/index.html・public/player/<姓-名>/�
 | `daily_update.sh` | 毎朝の更新（日本版の 09:01 の更新が終わるのを最大40分待つ → 日程 → 成績（30日前〜昨日、1回最大40回。無料版では8回・10回は残す。取れない分は次の朝）→ ページ生成 → public と data を commit・pull --rebase・push）。ログ `daily_update.log`。**追跡ファイルに未コミットの変更を残すと pull --rebase が止まり、公開が止まる** |
 | `tools/launchd/com.shioyasoft.football-kr.update.plist` | 毎朝 09:30 に daily_update.sh を動かす launchd の設定（~/Library/LaunchAgents に入れて使う） |
 
-## iOS アプリ（2026-12-19 作成中。App Store には未提出）
+## iOS アプリ（2026-12-23 App Store で公開。1.0.0、App ID 6849218643）
 
 - 名前「해외파 일정」、bundle ID `com.shioyasoft.football.kr`、Capacitor（`capacitor.config.ts`、`ios/App/`、webDir は `app/`）。広告・ログインなし、iPhone だけ。
 - アプリに入れるのは `app/` の枠ページだけ。どのページも開くたびに本番から取ってきて表示する（`app/page.html`、`public/theme.js` の `appUrl`・`shioyaGo`）。**枠の中で動くのは本番の theme.js なので、theme.js を変えたらアプリより先に Web を公開し、シミュレーターでも確認する。**
